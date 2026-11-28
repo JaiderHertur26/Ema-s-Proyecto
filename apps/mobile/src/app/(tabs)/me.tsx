@@ -164,7 +164,7 @@ export default function MeScreen() {
             const isSecurity = title === 'Privacidad y seguridad';
             const isNotifications = title === 'Notificaciones';
 
-            if (isSecurity || isNotifications || title === 'Mi red de apoyo' || title === 'Mi sacerdote o parroquia' || title === 'Profesional de confianza') {
+            if (isSecurity || isNotifications || title === 'Mi red de apoyo' || title === 'Mi sacerdote o parroquia' || title === 'Profesional de confianza' || title === 'Ayuda' || title === 'Acerca de EMAÚS') {
               return (
                 <Pressable
                   key={title}
@@ -173,7 +173,7 @@ export default function MeScreen() {
                     router.push(
                       isSecurity
                         ? '/settings/security'
-                        : isNotifications ? '/settings/notifications' : '/support'
+                        : isNotifications ? '/settings/notifications' : title === 'Ayuda' || title === 'Acerca de EMAÚS' ? '/guidance' : '/support'
                     )
                   }
                   style={({ pressed }) => [
