@@ -1,57 +1,78 @@
-import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import type { ComponentProps } from 'react';
+import { Ionicons } from '@expo/vector-icons';
+import { router, type Href } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { ImageBackground, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, radius, spacing, typeScale } from '@/design/tokens';
+import { brandAssets } from '@/design/brand-assets';
+import { colors, fonts, radius, shadows } from '@/design/tokens';
 import { useAuthIdentity } from '@/services/auth/auth-provider';
 import type { CloudIdentityStatus } from '@/services/auth/auth-service';
 import { useSyncStatus } from '@/services/sync/sync-provider';
 
-const rows = [
-  ['○', 'Mi perfil', 'Mis datos y preferencias'],
-  ['●', 'Mi red de apoyo', 'Personas que me acompañan'],
-  ['✝', 'Mi sacerdote o parroquia', 'Acompañamiento espiritual'],
-  ['◇', 'Profesional de confianza', 'Apoyo psicológico'],
-  ['♢', 'Notificaciones', 'Fechas y recordatorios'],
-  ['▣', 'Privacidad y seguridad', 'Tu información está protegida'],
-  ['⇩', 'Exportar mis recuerdos', 'Guardar una copia de tu historia'],
-  ['?', 'Ayuda', 'Preguntas frecuentes'],
-  ['i', 'Acerca de EMAÚS', 'Nuestra misión'],
-] as const;
+type IoniconName = ComponentProps<typeof Ionicons>['name'];
+
+type MeSection =
+  | 'profile'
+  | 'account'
+  | 'recover'
+  | 'network'
+  | 'parish'
+  | 'professional'
+  | 'notifications'
+  | 'security'
+  | 'export'
+  | 'help'
+  | 'about';
+
+const rows: {
+  section: MeSection;
+  icon: IoniconName;
+  title: string;
+  subtitle: string;
+}[] = [
+  { section: 'profile', icon: 'person-circle-outline', title: 'Mi perfil', subtitle: 'Mis datos y preferencias' },
+  { section: 'account', icon: 'key-outline', title: 'Proteger mi cuenta', subtitle: 'Vincular correo y contraseña' },
+  { section: 'recover', icon: 'cloud-download-outline', title: 'Recuperar acceso a mi cuenta', subtitle: 'Volver a entrar sin borrar mis recuerdos' },
+  { section: 'network', icon: 'people-outline', title: 'Mi red de apoyo', subtitle: 'Personas que me acompañan' },
+  { section: 'parish', icon: 'home-outline', title: 'Mi sacerdote o parroquia', subtitle: 'Acompañamiento espiritual' },
+  { section: 'professional', icon: 'medkit-outline', title: 'Profesional de confianza', subtitle: 'Apoyo psicológico' },
+  { section: 'notifications', icon: 'notifications-outline', title: 'Notificaciones', subtitle: 'Fechas y recordatorios' },
+  { section: 'security', icon: 'lock-closed-outline', title: 'Privacidad y seguridad', subtitle: 'Tu información está protegida' },
+  { section: 'export', icon: 'download-outline', title: 'Exportar mis recuerdos', subtitle: 'Guardar una copia de tu historia' },
+  { section: 'help', icon: 'help-circle-outline', title: 'Ayuda', subtitle: 'Preguntas frecuentes' },
+  { section: 'about', icon: 'information-circle-outline', title: 'Acerca de EMAÚS', subtitle: 'Nuestra misión' },
+];
 
 const identityCopy: Record<
   CloudIdentityStatus,
-  { title: string; text: string; symbol: string }
+  { title: string; text: string; icon: IoniconName }
 > = {
   local_only: {
     title: 'Guardado en este dispositivo',
-    text:
-      'Puedes usar EMAÚS sin crear una cuenta. La conexión segura con la nube todavía no está activa.',
-    symbol: '⌂',
+    text: 'Puedes usar EMAÚS sin crear una cuenta. La conexión segura con la nube todavía no está activa.',
+    icon: 'phone-portrait-outline',
   },
   anonymous: {
     title: 'Identidad privada preparada',
-    text:
-      'EMAÚS ya tiene una identidad anónima para ti, sin pedir correo ni otros datos personales.',
-    symbol: '◌',
+    text: 'Tus datos pueden sincronizarse con una identidad anónima. Esta identidad no es recuperable por correo: si pierdes la sesión o el dispositivo, la copia en nube podría quedar inaccesible.',
+    icon: 'shield-checkmark-outline',
   },
   permanent: {
     title: 'Cuenta vinculada',
-    text:
-      'Tu identidad ya puede recuperarse. La sincronización de tus datos se gestiona por separado.',
-    symbol: '✓',
+    text: 'Puedes proteger esta identidad con correo confirmado y contraseña. La recuperación completa de fotografías y audios se comprueba por separado.',
+    icon: 'checkmark-circle-outline',
   },
   recovery_required: {
     title: 'Tus datos locales están protegidos',
-    text:
-      'La sesión de nube no está disponible. EMAÚS no creará otra identidad automáticamente ni tocará tus datos locales.',
-    symbol: '!',
+    text: 'La sesión de nube no está disponible. EMAÚS no creará otra identidad automáticamente ni tocará tus datos locales.',
+    icon: 'shield-outline',
   },
   identity_conflict: {
     title: 'Protección de identidad activada',
-    text:
-      'Se detectó una identidad distinta y EMAÚS no la vinculó automáticamente a este perfil.',
-    symbol: '!',
+    text: 'Se detectó una identidad distinta y EMAÚS no la vinculó automáticamente a este perfil.',
+    icon: 'warning-outline',
   },
 };
 
@@ -65,11 +86,8 @@ function formatSyncDate(value: string | null) {
 }
 
 export default function MeScreen() {
-  const {
-    status,
-    isReady,
-    refreshCloudIdentity,
-  } = useAuthIdentity();
+  const insets = useSafeAreaInsets();
+  const { status, isReady, refreshCloudIdentity } = useAuthIdentity();
   const sync = useSyncStatus();
 
   const cloud = identityCopy[status];
@@ -79,69 +97,130 @@ export default function MeScreen() {
     ? 'Respaldo aún no activado'
     : sync.isSyncing
       ? 'Sincronizando…'
-      : sync.state.lastError
+      : sync.unresolvedConflicts > 0
+        ? 'Recuerdos por revisar'
+        : sync.state.lastError
         ? 'Sincronización pendiente'
-        : lastSuccess
-          ? 'Respaldo al día'
-          : 'Preparando respaldo seguro';
+        : sync.state.pendingCount > 0
+          ? 'Cambios pendientes de respaldar'
+          : lastSuccess
+            ? 'Registros sincronizados'
+            : 'Preparando respaldo seguro';
 
   const syncText = !sync.isEnabled
-    ? 'Tus datos siguen solamente en este dispositivo hasta que terminemos de verificar el aislamiento RLS del proyecto EMAÚS.'
-    : sync.state.lastError
-      ? 'Tus datos locales siguen seguros. EMAÚS volverá a intentarlo sin borrar nada.'
-      : lastSuccess
-        ? `Último respaldo confirmado: ${lastSuccess}. Pendientes: ${sync.state.pendingCount}.`
-        : `Pendientes por respaldar: ${sync.state.pendingCount}.`;
+    ? 'Tus datos siguen solamente en este dispositivo hasta que el respaldo seguro esté disponible.'
+    : sync.unresolvedConflicts > 0
+      ? 'Hay ' + sync.unresolvedConflicts + ' diferencia(s) entre este teléfono y la nube. Se conservaron ambas versiones. El respaldo no puede considerarse completo hasta revisarlas.'
+      : sync.state.lastError
+        ? 'Tus datos locales siguen seguros. EMAÚS volverá a intentarlo sin borrar nada.'
+      : sync.state.pendingCount > 0
+        ? 'Hay ' + sync.state.pendingCount + ' cambio(s) locales pendientes. ' +
+          (lastSuccess ? 'Último respaldo confirmado: ' + lastSuccess + '.' : 'Todavía no se ha confirmado un respaldo completo.')
+        : lastSuccess
+          ? 'Última sincronización de registros: ' + lastSuccess + '. No hay cambios pendientes. La recuperación de fotografías y audios aún requiere una verificación independiente.'
+          : 'Preparando la primera sincronización segura.';
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={styles.safeArea} edges={['left', 'right']}>
+      <StatusBar style="dark" />
+
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.hero}>
-          <Text style={styles.eyebrow}>PARA MÍ</Text>
-          <Text style={styles.title}>También tú necesitas cuidado.</Text>
-          <Text style={styles.subtitle}>
-            Este espacio reunirá tu red de apoyo, privacidad y preferencias personales.
-          </Text>
-        </View>
+        <ImageBackground
+          source={brandAssets.meHero}
+          resizeMode="cover"
+          style={[styles.hero, { paddingTop: insets.top + 12 }]}
+          imageStyle={styles.heroImage}>
+          <View style={styles.heroVeil} />
+          <Text style={styles.title}>Para mí</Text>
+          <Text style={styles.subtitle}>También tú necesitas cuidado.</Text>
+        </ImageBackground>
 
-        <View style={styles.identityCard}>
-          <View style={styles.identitySymbol}>
-            <Text style={styles.identitySymbolText}>{isReady ? cloud.symbol : '·'}</Text>
+        <View style={styles.body}>
+          <View style={styles.list}>
+            {rows.filter((item) => item.section !== 'recover' || status === 'recovery_required').map((item) => (
+              <Pressable
+                key={item.section}
+                accessibilityRole="button"
+                accessibilityLabel={item.title}
+                onPress={() => {
+                  if (item.section === 'recover') router.push('/restore' as Href);
+                  else if (item.section === 'account') router.push('/settings/account' as Href);
+                  else if (item.section === 'security') router.push('/settings/security');
+                  else if (item.section === 'notifications') router.push('/settings/notifications');
+                  else router.push({ pathname: '/settings/personal', params: { section: item.section } } as unknown as Href);
+                }}
+                style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+                <View style={styles.rowIcon}>
+                  <Ionicons color={colors.navy} name={item.icon} size={19} />
+                </View>
+                <View style={styles.copy}>
+                  <Text numberOfLines={2} style={styles.rowTitle}>{item.title}</Text>
+                  <Text numberOfLines={2} style={styles.rowSubtitle}>{item.subtitle}</Text>
+                </View>
+                <Ionicons color={colors.navy} name="chevron-forward" size={17} />
+              </Pressable>
+            ))}
           </View>
-          <View style={styles.identityCopy}>
-            <Text style={styles.identityEyebrow}>CUENTA Y RESPALDO</Text>
-            <Text style={styles.identityTitle}>
-              {isReady ? cloud.title : 'Preparando tu privacidad…'}
-            </Text>
-            <Text style={styles.identityText}>
-              {isReady
-                ? cloud.text
-                : 'Tus datos locales siguen disponibles mientras verificamos la identidad segura.'}
-            </Text>
 
-            {(status === 'local_only' || status === 'recovery_required') && isReady && (
+          <Text style={styles.sectionTitle}>Estado de tus datos</Text>
+
+          <View style={styles.identityCard}>
+            <View style={styles.statusIcon}>
+              <Ionicons color={colors.navy} name={isReady ? cloud.icon : 'hourglass-outline'} size={20} />
+            </View>
+
+            <View style={styles.statusCopy}>
+              <Text style={styles.statusEyebrow}>CUENTA Y RESPALDO</Text>
+              <Text style={styles.statusTitle}>
+                {isReady ? cloud.title : 'Preparando tu privacidad…'}
+              </Text>
+              <Text style={styles.statusText}>
+                {isReady
+                  ? cloud.text
+                  : 'Tus datos locales siguen disponibles mientras verificamos la identidad segura.'}
+              </Text>
+
+              {(status === 'local_only' || status === 'recovery_required') && isReady && (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => refreshCloudIdentity()}
+                  style={({ pressed }) => [styles.textButton, pressed && styles.pressed]}>
+                  <Text style={styles.textButtonText}>Volver a comprobar</Text>
+                </Pressable>
+              )}
+            </View>
+          </View>
+
+          <View style={styles.syncCard}>
+            <View style={styles.syncTop}>
+              <View style={styles.syncBadge}>
+                <Ionicons color={sync.unresolvedConflicts > 0 ? colors.navy : colors.hope} name={sync.unresolvedConflicts > 0 ? 'alert-circle-outline' : 'cloud-done-outline'} size={16} />
+                <Text style={styles.syncBadgeText}>
+                  {sync.unresolvedConflicts > 0
+                    ? sync.unresolvedConflicts + ' diferencia(s)'
+                    : sync.state.pendingCount > 0
+                      ? sync.state.pendingCount + ' pendiente(s)'
+                      : 'Sin pendientes'}
+                </Text>
+              </View>
+              <Text style={styles.syncEyebrow}>SINCRONIZACIÓN DE DATOS</Text>
+            </View>
+
+            <Text style={styles.syncTitle}>{syncTitle}</Text>
+            <Text style={styles.syncText}>{syncText}</Text>
+
+            {sync.unresolvedConflicts > 0 && (
               <Pressable
                 accessibilityRole="button"
-                onPress={() => refreshCloudIdentity()}
-                style={({ pressed }) => [styles.retry, pressed && styles.pressed]}>
-                <Text style={styles.retryText}>Volver a comprobar</Text>
+                accessibilityLabel="Revisar diferencias entre recuerdos de este teléfono y la nube"
+                onPress={() => router.push('/settings/conflicts' as Href)}
+                style={({ pressed }) => [styles.syncButton, pressed && styles.pressed]}>
+                <Ionicons color={colors.white} name="git-compare-outline" size={17} />
+                <Text style={styles.syncButtonText}>Comparar y elegir versión</Text>
               </Pressable>
             )}
-          </View>
-        </View>
 
-        <View style={styles.syncCard}>
-          <View style={styles.syncHeader}>
-            <Text style={styles.syncEyebrow}>RESPALDO SEGURO</Text>
-            <Text style={styles.syncPending}>
-              {sync.state.pendingCount > 0 ? `${sync.state.pendingCount} pendiente(s)` : 'Sin pendientes'}
-            </Text>
-          </View>
-          <Text style={styles.syncTitle}>{syncTitle}</Text>
-          <Text style={styles.syncText}>{syncText}</Text>
-
-          {sync.isEnabled &&
-            (status === 'anonymous' || status === 'permanent') && (
+            {sync.isEnabled && (status === 'anonymous' || status === 'permanent') && (
               <Pressable
                 accessibilityRole="button"
                 disabled={sync.isSyncing}
@@ -151,54 +230,13 @@ export default function MeScreen() {
                   pressed && styles.pressed,
                   sync.isSyncing && styles.syncButtonDisabled,
                 ]}>
+                <Ionicons color={colors.white} name="sync-outline" size={16} />
                 <Text style={styles.syncButtonText}>
                   {sync.isSyncing ? 'Sincronizando…' : 'Sincronizar ahora'}
                 </Text>
               </Pressable>
             )}
-        </View>
-
-        <View style={styles.list}>
-          {rows.map(([icon, title, subtitle]) => {
-            const isSecurity = title === 'Privacidad y seguridad';
-            const isNotifications = title === 'Notificaciones';
-
-            if (isSecurity || isNotifications) {
-              return (
-                <Pressable
-                  key={title}
-                  accessibilityRole="button"
-                  onPress={() =>
-                    router.push(
-                      isSecurity
-                        ? '/settings/security'
-                        : '/settings/notifications'
-                    )
-                  }
-                  style={({ pressed }) => [
-                    styles.row,
-                    pressed && styles.pressed,
-                  ]}>
-                  <Text style={styles.icon}>{icon}</Text>
-                  <View style={styles.copy}>
-                    <Text style={styles.rowTitle}>{title}</Text>
-                    <Text style={styles.rowSubtitle}>{subtitle}</Text>
-                  </View>
-                  <Text style={styles.chevron}>›</Text>
-                </Pressable>
-              );
-            }
-
-            return (
-              <View key={title} style={styles.row}>
-                <Text style={styles.icon}>{icon}</Text>
-                <View style={styles.copy}>
-                  <Text style={styles.rowTitle}>{title}</Text>
-                  <Text style={styles.rowSubtitle}>{subtitle}</Text>
-                </View>
-              </View>
-            );
-          })}
+          </View>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -206,142 +244,215 @@ export default function MeScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: colors.cream },
-  content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
-  hero: { paddingTop: spacing.xl, paddingBottom: spacing.lg, gap: spacing.sm },
-  eyebrow: { color: colors.gold, fontSize: typeScale.caption, fontWeight: '800', letterSpacing: 2 },
+  safeArea: {
+    flex: 1,
+    backgroundColor: colors.cream,
+  },
+  content: {
+    paddingBottom: 48,
+  },
+  hero: {
+    minHeight: 238,
+    paddingHorizontal: 22,
+    paddingBottom: 16,
+    justifyContent: 'flex-start',
+    overflow: 'hidden',
+  },
+  heroImage: {
+    opacity: 0.98,
+  },
+  heroVeil: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(255,248,232,0.20)',
+  },
   title: {
     color: colors.navyDeep,
-    fontFamily: 'serif',
-    fontSize: typeScale.title,
-    lineHeight: 39,
-    fontWeight: '700',
+    fontFamily: fonts.display,
+    fontSize: 34,
+    lineHeight: 38,
+    letterSpacing: -0.2,
   },
-  subtitle: { color: colors.inkSoft, fontSize: typeScale.body, lineHeight: 25 },
-  identityCard: {
-    borderRadius: radius.lg,
-    backgroundColor: '#FFF8E9',
-    borderWidth: 1,
-    borderColor: colors.goldSoft,
-    padding: spacing.md,
-    flexDirection: 'row',
-    gap: spacing.md,
-    marginBottom: spacing.xl,
-  },
-  identitySymbol: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.creamElevated,
-    borderWidth: 1,
-    borderColor: colors.goldSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  identitySymbolText: {
-    color: colors.navy,
-    fontSize: typeScale.heading,
-    fontWeight: '800',
-  },
-  identityCopy: { flex: 1, gap: 4 },
-  identityEyebrow: {
-    color: colors.gold,
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.9,
-  },
-  identityTitle: {
+  subtitle: {
     color: colors.navyDeep,
-    fontSize: typeScale.bodySmall,
-    fontWeight: '800',
+    fontFamily: fonts.bodyMedium,
+    fontSize: 13.5,
+    lineHeight: 20,
+    maxWidth: 135,
+    marginTop: 2,
   },
-  identityText: {
-    color: colors.inkSoft,
-    fontSize: typeScale.caption,
-    lineHeight: 19,
+  body: {
+    paddingHorizontal: 18,
+    paddingTop: 12,
   },
-  retry: {
-    alignSelf: 'flex-start',
-    minHeight: 36,
-    justifyContent: 'center',
-    paddingHorizontal: spacing.sm,
-    marginTop: spacing.xs,
+  list: {
+    gap: 6,
   },
-  retryText: {
-    color: colors.navy,
-    fontSize: typeScale.caption,
-    fontWeight: '800',
-  },
-  pressed: { opacity: 0.75 },
-  syncCard: {
-    borderRadius: radius.lg,
+  row: {
+    minHeight: 76,
+    borderRadius: 15,
     backgroundColor: colors.creamElevated,
     borderWidth: 1,
     borderColor: colors.line,
-    padding: spacing.md,
-    gap: spacing.sm,
-    marginBottom: spacing.xl,
+    paddingHorizontal: 11,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+    ...shadows.card,
   },
-  syncHeader: {
+  rowIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    backgroundColor: colors.navySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  copy: {
+    flex: 1,
+    minWidth: 0,
+  },
+  rowTitle: {
+    color: colors.navyDeep,
+    fontFamily: fonts.bodyBold,
+    fontSize: 12,
+    lineHeight: 15,
+  },
+  rowSubtitle: {
+    color: colors.inkSoft,
+    fontFamily: fonts.body,
+    fontSize: 14,
+    lineHeight: 19,
+    marginTop: 1,
+  },
+  sectionTitle: {
+    color: colors.navyDeep,
+    fontFamily: fonts.heading,
+    fontSize: 18,
+    lineHeight: 22,
+    marginTop: 15,
+    marginBottom: 9,
+  },
+  identityCard: {
+    borderRadius: 17,
+    backgroundColor: '#FFF8E9',
+    borderWidth: 1,
+    borderColor: colors.goldSoft,
+    padding: 12,
+    flexDirection: 'row',
+    gap: 10,
+  },
+  statusIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: colors.creamElevated,
+    borderWidth: 1,
+    borderColor: colors.goldSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  statusCopy: {
+    flex: 1,
+    gap: 3,
+  },
+  statusEyebrow: {
+    color: colors.goldDeep,
+    fontFamily: fonts.bodyBold,
+    fontSize: 12,
+    letterSpacing: 0.65,
+  },
+  statusTitle: {
+    color: colors.navyDeep,
+    fontFamily: fonts.bodyBold,
+    fontSize: 14,
+  },
+  statusText: {
+    color: colors.inkSoft,
+    fontFamily: fonts.body,
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  textButton: { minHeight: 44,
+    alignSelf: 'flex-start',
+    marginTop: 2,
+    paddingVertical: 3,
+  },
+  textButtonText: {
+    color: colors.navy,
+    fontFamily: fonts.bodyBold,
+    fontSize: 13,
+  },
+  syncCard: {
+    marginTop: 10,
+    borderRadius: 17,
+    backgroundColor: '#F2F6EF',
+    borderWidth: 1,
+    borderColor: '#CAD9C4',
+    padding: 12,
+    gap: 7,
+  },
+  syncTop: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.sm,
+    gap: 8,
+  },
+  syncBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#E8F0E4',
+    borderRadius: radius.pill,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+  },
+  syncBadgeText: {
+    color: colors.hope,
+    fontFamily: fonts.bodyBold,
+    fontSize: 13,
   },
   syncEyebrow: {
     color: colors.navy,
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.9,
-  },
-  syncPending: {
-    color: colors.inkSoft,
-    fontSize: 10,
-    fontWeight: '700',
+    fontFamily: fonts.bodyBold,
+    fontSize: 12,
+    letterSpacing: 0.55,
   },
   syncTitle: {
     color: colors.navyDeep,
-    fontSize: typeScale.bodySmall,
-    fontWeight: '800',
+    fontFamily: fonts.bodyBold,
+    fontSize: 14,
   },
   syncText: {
     color: colors.inkSoft,
-    fontSize: typeScale.caption,
-    lineHeight: 19,
+    fontFamily: fonts.body,
+    fontSize: 13,
+    lineHeight: 18,
   },
   syncButton: {
     alignSelf: 'flex-start',
-    minHeight: 38,
+    minHeight: 48,
     borderRadius: radius.pill,
     backgroundColor: colors.navy,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: 12,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: spacing.xs,
+    gap: 7,
   },
   syncButtonDisabled: {
     opacity: 0.55,
   },
   syncButtonText: {
     color: colors.white,
-    fontSize: typeScale.caption,
-    fontWeight: '800',
+    fontFamily: fonts.bodyBold,
+    fontSize: 13,
   },
-  list: { gap: spacing.sm },
-  row: {
-    minHeight: 68,
-    borderRadius: radius.md,
-    backgroundColor: colors.creamElevated,
-    borderWidth: 1,
-    borderColor: colors.line,
-    paddingHorizontal: spacing.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
+  pressed: {
+    opacity: 0.87,
+    transform: [{ scale: 0.995 }],
   },
-  icon: { width: 30, color: colors.navy, fontSize: 21, textAlign: 'center' },
-  copy: { flex: 1 },
-  chevron: { color: colors.navy, fontSize: 24 },
-  rowTitle: { color: colors.ink, fontSize: typeScale.bodySmall, fontWeight: '700' },
-  rowSubtitle: { color: colors.inkSoft, fontSize: typeScale.caption, marginTop: 3 },
 });

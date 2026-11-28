@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -5,7 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { setOnboardingEmotion } from '@/data/repositories/onboarding-repository';
-import { colors, radius, spacing, typeScale } from '@/design/tokens';
+import { colors, fonts, radius, spacing, typeScale } from '@/design/tokens';
 import type { Emotion } from '@/domain/types';
 
 const emotions: { value: Emotion; label: string; icon: string }[] = [
@@ -42,7 +43,7 @@ export default function EmotionScreen() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.topRow}>
           <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.backButton}>
-            <Text style={styles.backText}>‹</Text>
+            <Ionicons name="chevron-back" color={colors.navy} size={23} />
           </Pressable>
           <View style={styles.progress}>
             {Array.from({ length: 5 }).map((_, index) => (
@@ -96,8 +97,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  backButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  backPlaceholder: { width: 40, height: 40 },
+  backButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  backPlaceholder: { width: 44, height: 44 },
   backText: { color: colors.navy, fontSize: 38, lineHeight: 40 },
   progress: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   progressDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.line },
@@ -106,7 +107,7 @@ const styles = StyleSheet.create({
   title: {
     maxWidth: 330,
     color: colors.navyDeep,
-    fontFamily: 'serif',
+    fontFamily: fonts.heading,
     fontSize: typeScale.title,
     lineHeight: 38,
     textAlign: 'center',

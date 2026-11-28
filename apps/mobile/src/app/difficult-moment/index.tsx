@@ -1,122 +1,290 @@
+import type { ComponentProps } from 'react';
+import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
+import { ImageBackground, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, radius, spacing, typeScale } from '@/design/tokens';
-import { difficultMomentOptions } from '@/domain/difficult-moment';
+import { brandAssets } from '@/design/brand-assets';
+import { colors, fonts, shadows } from '@/design/tokens';
+import { difficultMomentOptions, type DifficultMomentType } from '@/domain/difficult-moment';
+
+type IoniconName = ComponentProps<typeof Ionicons>['name'];
+
+const iconByType: Record<DifficultMomentType, IoniconName> = {
+  crying: 'water-outline',
+  anxiety: 'rainy-outline',
+  guilt: 'heart-dislike-outline',
+  anger: 'flame-outline',
+  loneliness: 'person-outline',
+  insomnia: 'moon-outline',
+  fear: 'alert-circle-outline',
+  reminder: 'images-outline',
+  need_god: 'heart-outline',
+  need_talk: 'chatbubbles-outline',
+  unknown: 'help-circle-outline',
+  unsafe: 'shield-outline',
+};
 
 export default function DifficultMomentScreen() {
+  const insets = useSafeAreaInsets();
+
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={styles.safeArea} edges={['left', 'right']}>
+      <StatusBar style="light" />
+
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.topRow}>
-          <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.backButton}>
-            <Text style={styles.backText}>‹</Text>
-          </Pressable>
-          <Text style={styles.topTitle}>ESTOY AQUÍ CONTIGO</Text>
-          <View style={styles.backPlaceholder} />
-        </View>
+        <ImageBackground
+          source={brandAssets.difficultHero}
+          resizeMode="cover"
+          style={[styles.hero, { paddingTop: insets.top + 8 }]}
+          imageStyle={styles.heroImage}>
+          <View style={styles.heroVeil} />
 
-        <View style={styles.hero}>
-          <Text style={styles.title}>¿Qué está pasando ahora?</Text>
-          <Text style={styles.subtitle}>
-            Elige lo que más se acerque a este momento. No necesitas explicarlo perfectamente.
-          </Text>
-        </View>
-
-        <View style={styles.list}>
-          {difficultMomentOptions.map((option) => (
-            <Pressable
-              key={option.value}
-              accessibilityRole="button"
-              onPress={() =>
-                router.push({
-                  pathname: option.requiresIntensity
-                    ? '/difficult-moment/intensity'
-                    : '/difficult-moment/support',
-                  params: { type: option.value },
-                })
-              }
-              style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-              <Text style={styles.icon}>{option.icon}</Text>
-              <Text style={styles.label}>{option.label}</Text>
-              <Text style={styles.chevron}>›</Text>
+          <View style={styles.topRow}>
+            <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.backButton}>
+              <Ionicons color={colors.white} name="chevron-back" size={21} />
             </Pressable>
-          ))}
+            <Text style={styles.topTitle}>ESTOY AQUÍ CONTIGO</Text>
+            <View style={styles.backPlaceholder} />
+          </View>
+
+          <View style={styles.heroCopy}>
+            <Text style={styles.title}>Hoy me está costando mucho</Text>
+            <Text style={styles.subtitle}>No tienes que explicarlo todo. Estoy aquí contigo.</Text>
+          </View>
+        </ImageBackground>
+
+        <View style={styles.body}>
+          <Text style={styles.question}>¿Qué está pasando en este momento?</Text>
+          <Text style={styles.helper}>Elige la opción que más se acerque a lo que estás sintiendo.</Text>
+
+          <View style={styles.list}>
+            {difficultMomentOptions.map((option) => (
+              <Pressable
+                key={option.value}
+                accessibilityRole="button"
+                onPress={() =>
+                  router.push({
+                    pathname: option.requiresIntensity
+                      ? '/difficult-moment/intensity'
+                      : '/difficult-moment/support',
+                    params: { type: option.value },
+                  })
+                }
+                style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+                <View style={styles.iconWrap}>
+                  <Ionicons color={colors.navy} name={iconByType[option.value]} size={17} />
+                </View>
+                <Text numberOfLines={1} style={styles.label}>{option.label}</Text>
+                <Ionicons color={colors.navy} name="chevron-forward" size={16} />
+              </Pressable>
+            ))}
+          </View>
+
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/difficult-moment/safety')}
+            style={({ pressed }) => [styles.safety, pressed && styles.pressed]}>
+            <View style={styles.safetyIcon}>
+              <Ionicons color={colors.white} name="shield-checkmark-outline" size={19} />
+            </View>
+            <View style={styles.safetyCopy}>
+              <Text style={styles.safetyTitle}>No me siento seguro conmigo mismo</Text>
+              <Text style={styles.safetyText}>
+                Si temes hacerte daño o no puedes mantenerte seguro, entra aquí.
+              </Text>
+            </View>
+            <Ionicons color={colors.danger} name="chevron-forward" size={17} />
+          </Pressable>
+
+          <View style={styles.noteCard}>
+            <Ionicons color={colors.gold} name="heart-outline" size={18} />
+            <Text style={styles.note}>
+              EMAÚS acompaña, pero no reemplaza a una persona de confianza, un profesional o un servicio de emergencia.
+            </Text>
+          </View>
         </View>
-
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push('/difficult-moment/safety')}
-          style={({ pressed }) => [styles.safety, pressed && styles.pressed]}>
-          <Text style={styles.safetyTitle}>No me siento seguro conmigo mismo</Text>
-          <Text style={styles.safetyText}>
-            Si temes hacerte daño o sientes que no puedes mantenerte seguro, entra aquí.
-          </Text>
-        </Pressable>
-
-        <Text style={styles.note}>
-          EMAÚS puede acompañarte, pero no reemplaza a una persona de confianza, un profesional ni un servicio de emergencia.
-        </Text>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: colors.cream },
-  content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md },
+  safeArea: {
+    flex: 1,
+    backgroundColor: colors.cream,
+  },
+  content: {
+    paddingBottom: 38,
+  },
+  hero: {
+    minHeight: 255,
+    paddingHorizontal: 18,
+    paddingBottom: 16,
+    justifyContent: 'space-between',
+    overflow: 'hidden',
+  },
+  heroImage: {
+    opacity: 0.99,
+  },
+  heroVeil: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(34,31,42,0.28)',
+  },
   topRow: {
-    minHeight: 52,
+    minHeight: 38,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  backButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  backPlaceholder: { width: 40, height: 40 },
-  backText: { color: colors.navy, fontSize: 38, lineHeight: 40 },
-  topTitle: { color: colors.gold, fontSize: 11, fontWeight: '800', letterSpacing: 1.1 },
-  hero: { paddingTop: spacing.lg, paddingBottom: spacing.sm, gap: spacing.sm },
-  title: {
-    color: colors.navyDeep,
-    fontFamily: 'serif',
-    fontSize: typeScale.title,
-    lineHeight: 39,
-    fontWeight: '700',
+  backButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 18,
+    backgroundColor: 'rgba(10,47,79,0.56)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  subtitle: { color: colors.inkSoft, fontSize: typeScale.body, lineHeight: 25 },
-  list: { gap: spacing.sm },
+  backPlaceholder: {
+    width: 44,
+    height: 44,
+  },
+  topTitle: {
+    color: colors.white,
+    fontFamily: fonts.bodyBold,
+    fontSize: 14,
+    letterSpacing: 1.05,
+  },
+  heroCopy: {
+    alignItems: 'center',
+    gap: 2,
+    paddingBottom: 2,
+  },
+  title: {
+    maxWidth: 330,
+    color: colors.white,
+    fontFamily: fonts.display,
+    fontSize: 32,
+    lineHeight: 34,
+    letterSpacing: -0.25,
+    textAlign: 'center',
+  },
+  subtitle: {
+    maxWidth: 320,
+    color: '#FFF8EB',
+    fontFamily: fonts.bodyMedium,
+    fontSize: 14,
+    lineHeight: 19,
+    textAlign: 'center',
+  },
+  body: {
+    paddingHorizontal: 18,
+    paddingTop: 14,
+  },
+  question: {
+    color: colors.navyDeep,
+    fontFamily: fonts.heading,
+    fontSize: 21,
+    lineHeight: 25,
+  },
+  helper: {
+    color: colors.inkSoft,
+    fontFamily: fonts.body,
+    fontSize: 13,
+    lineHeight: 18,
+    marginTop: 2,
+    marginBottom: 10,
+  },
+  list: {
+    gap: 6,
+  },
   row: {
     minHeight: 64,
-    borderRadius: radius.md,
+    borderRadius: 15,
     borderWidth: 1,
     borderColor: colors.line,
     backgroundColor: colors.creamElevated,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: 11,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: 9,
+    ...shadows.card,
   },
-  pressed: { opacity: 0.84, transform: [{ scale: 0.995 }] },
-  icon: { width: 30, color: colors.gold, fontSize: 22, textAlign: 'center' },
-  label: { flex: 1, color: colors.ink, fontSize: typeScale.bodySmall, lineHeight: 21, fontWeight: '600' },
-  chevron: { color: colors.navy, fontSize: 24 },
+  iconWrap: {
+    width: 33,
+    height: 33,
+    borderRadius: 11,
+    backgroundColor: colors.navySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  label: {
+    flex: 1,
+    color: colors.navyDeep,
+    fontFamily: fonts.bodySemibold,
+    fontSize: 13,
+    lineHeight: 18,
+  },
   safety: {
-    borderRadius: radius.md,
+    borderRadius: 17,
     borderWidth: 1,
-    borderColor: '#D7A1A1',
+    borderColor: '#E7B0B0',
     backgroundColor: '#FFF2F2',
-    padding: spacing.md,
-    gap: spacing.xs,
-    marginTop: spacing.sm,
+    paddingHorizontal: 11,
+    paddingVertical: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+    marginTop: 12,
   },
-  safetyTitle: { color: colors.danger, fontSize: typeScale.bodySmall, fontWeight: '800' },
-  safetyText: { color: '#7D4E4E', fontSize: typeScale.caption, lineHeight: 19 },
+  safetyIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colors.danger,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  safetyCopy: {
+    flex: 1,
+    gap: 2,
+  },
+  safetyTitle: {
+    color: colors.danger,
+    fontFamily: fonts.bodyBold,
+    fontSize: 14,
+  },
+  safetyText: {
+    color: '#7D4E4E',
+    fontFamily: fonts.body,
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  noteCard: {
+    marginTop: 9,
+    borderRadius: 16,
+    backgroundColor: '#FFF8E9',
+    borderWidth: 1,
+    borderColor: colors.goldSoft,
+    paddingHorizontal: 11,
+    paddingVertical: 9,
+    flexDirection: 'row',
+    gap: 8,
+  },
   note: {
+    flex: 1,
     color: colors.inkSoft,
-    fontSize: typeScale.caption,
-    lineHeight: 19,
-    textAlign: 'center',
-    marginTop: spacing.sm,
+    fontFamily: fonts.body,
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  pressed: {
+    opacity: 0.87,
+    transform: [{ scale: 0.995 }],
   },
 });

@@ -8,6 +8,8 @@ import {
   updateMemoryMediaRemotePath,
 } from '@/data/repositories/memory-repository';
 import { getSupabaseClient } from '@/services/auth/supabase-client';
+import { assertOwnedMemoryMediaPath, assertPrivateMediaLength, usableLocalMediaLength } from './media-restore-validation';
+import { assertMediaSha256, mediaIntegrityMetadata, parseMediaIntegrityInfo, sha256Bytes } from './media-sha256';
 
 export const MEMORY_MEDIA_BUCKET = 'emaus-private';
 export const MAX_PHOTO_BYTES = 15 * 1024 * 1024;
@@ -47,12 +49,6 @@ function extensionFromPath(path: string) {
   return match?.[1]?.toLowerCase() ?? 'jpg';
 }
 
-function assertOwnedPath(path: string, remoteUserId: string) {
-  if (!path.startsWith(`${remoteUserId}/`)) {
-    throw new Error('La ruta remota de la fotografía no pertenece al usuario activo.');
-  }
-}
-
 function objectPathFor(
   remoteUserId: string,
   memoryId: string,
@@ -74,7 +70,7 @@ export async function uploadMemoryPhoto(
   }
 
   if (memory.mediaObjectPath) {
-    assertOwnedPath(memory.mediaObjectPath, remoteUserId);
+    assertOwnedMemoryMediaPath(memory.mediaObjectPath, remoteUserId, memory.id, 'photo');
     return memory.mediaObjectPath;
   }
 
@@ -88,11 +84,8 @@ export async function uploadMemoryPhoto(
     throw new Error('La copia local de la fotografía ya no existe.');
   }
 
-  const size = memory.mediaSizeBytes ?? file.size;
-
-  if (size > MAX_PHOTO_BYTES) {
-    throw new Error('La fotografía supera el límite privado de 15 MB.');
-  }
+  const size = file.size;
+  assertPrivateMediaLength('photo', size, memory.mediaSizeBytes);
 
   const client = getSupabaseClient();
   if (!client) {
@@ -105,19 +98,32 @@ export async function uploadMemoryPhoto(
     memory.mediaMimeType
   );
   const arrayBuffer = await file.arrayBuffer();
+  assertPrivateMediaLength('photo', arrayBuffer.byteLength, size);
+  const originalHash = await sha256Bytes(arrayBuffer);
   const contentType =
     memory.mediaMimeType ?? mimeFromExtension(file.extension.replace('.', ''));
 
-  const { error } = await client.storage
-    .from(MEMORY_MEDIA_BUCKET)
-    .upload(objectPath, arrayBuffer, {
-      contentType,
-      cacheControl: '3600',
-      upsert: true,
-    });
-
-  if (error) {
+  const bucket = client.storage.from(MEMORY_MEDIA_BUCKET);
+  const { error } = await bucket.upload(objectPath, arrayBuffer, {
+    contentType,
+    cacheControl: '3600',
+    upsert: false, // Los originales no se reemplazan silenciosamente.
+    metadata: mediaIntegrityMetadata(originalHash, size),
+  });
+  // Si la subida se completó pero la respuesta se perdió, se valida el objeto
+  // anterior en lugar de sobrescribirlo; evita pérdida por reintentos.
+  const alreadyExists = !!error &&
+    (String(error.statusCode) === '409' || /already exists|duplicate|conflict/i.test(error.message));
+  if (error && !alreadyExists) {
     throw new Error(`No se pudo respaldar la fotografía: ${error.message}`);
+  }
+  const { data: stored, error: infoError } = await bucket.info(objectPath);
+  if (infoError || !stored) {
+    throw new Error('No se pudo comprobar la huella del respaldo de la fotografía.');
+  }
+  const integrity = parseMediaIntegrityInfo(stored);
+  if (!integrity || integrity.sha256 !== originalHash || integrity.bytes !== size) {
+    throw new Error('El respaldo remoto no coincide con el original; no se reemplazó el archivo.');
   }
 
   await updateMemoryMediaRemotePath(
@@ -134,7 +140,8 @@ export async function uploadMemoryPhoto(
 export async function ensureMemoryPhotoCached(
   db: SQLiteDatabase,
   memory: MemoryRecord,
-  remoteUserId: string
+  remoteUserId: string,
+  options: { verifyFromCloud?: boolean } = {}
 ) {
   if (memory.type !== 'photo') {
     return null;
@@ -142,23 +149,27 @@ export async function ensureMemoryPhotoCached(
 
   if (memory.mediaUri) {
     const existing = new File(memory.mediaUri);
-    if (existing.exists) return existing.uri;
+    if (!options.verifyFromCloud && existing.exists && usableLocalMediaLength('photo', existing.size, memory.mediaSizeBytes)) return existing.uri;
   }
 
   if (!memory.mediaObjectPath) {
     return null;
   }
 
-  assertOwnedPath(memory.mediaObjectPath, remoteUserId);
+  assertOwnedMemoryMediaPath(memory.mediaObjectPath, remoteUserId, memory.id, 'photo');
 
   const client = getSupabaseClient();
   if (!client) {
     throw new Error('Supabase no está configurado.');
   }
 
-  const { data, error } = await client.storage
-    .from(MEMORY_MEDIA_BUCKET)
-    .download(memory.mediaObjectPath);
+  const bucket = client.storage.from(MEMORY_MEDIA_BUCKET);
+  const { data: objectInfo, error: infoError } = await bucket.info(memory.mediaObjectPath);
+  if (infoError || !objectInfo) {
+    throw new Error('No se pudo consultar la integridad de la fotografía remota.');
+  }
+  const integrity = parseMediaIntegrityInfo(objectInfo);
+  const { data, error } = await bucket.download(memory.mediaObjectPath);
 
   if (error || !data) {
     throw new Error(
@@ -166,7 +177,12 @@ export async function ensureMemoryPhotoCached(
     );
   }
 
-  const bytes = new Uint8Array(await data.arrayBuffer());
+  const originalBytes = await data.arrayBuffer();
+  assertPrivateMediaLength('photo', originalBytes.byteLength, memory.mediaSizeBytes);
+  if (integrity) await assertMediaSha256(originalBytes, integrity);
+  // Los archivos históricos sin metadatos SHA conservan validación de tamaño,
+  // pero NO se consideran criptográficamente certificados.
+  const bytes = new Uint8Array(originalBytes);
   const extension = extensionFromPath(memory.mediaObjectPath);
   const directory = new Directory(Paths.document, 'emaus-media', 'photos');
 

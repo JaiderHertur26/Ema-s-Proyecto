@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useState } from 'react';
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
@@ -13,7 +14,8 @@ import {
   listMemoriesByCategory,
   type MemoryRecord,
 } from '@/data/repositories/memory-repository';
-import { colors, radius, spacing, typeScale } from '@/design/tokens';
+import { EditorialHero } from '@/components/emaus/editorial-hero';
+import { colors, fonts, radius, spacing, typeScale } from '@/design/tokens';
 import { useAuthIdentity } from '@/services/auth/auth-provider';
 import { ensureMemoryPhotoCached } from '@/services/media/cloud-photo-storage';
 
@@ -76,20 +78,18 @@ export default function PhotosScreen() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.topRow}>
           <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.backButton}>
-            <Text style={styles.backText}>‹</Text>
+            <Ionicons name="chevron-back" color={colors.navy} size={23} />
           </Pressable>
           <Text style={styles.topTitle}>FOTOGRAFÍAS</Text>
           <View style={styles.backPlaceholder} />
         </View>
 
-        <View style={styles.hero}>
-          <Text style={styles.title}>
-            {journey?.name ? `Fotografías de ${journey.name}` : 'Fotografías'}
-          </Text>
-          <Text style={styles.subtitle}>
-            Guarda imágenes significativas sin convertir la memoria en una obligación.
-          </Text>
-        </View>
+        <EditorialHero
+          variant="memory"
+          eyebrow="GALERÍA PRIVADA"
+          title={<>{journey?.name ? `Fotografías de ${journey.name}` : 'Fotografías'}</>}
+          subtitle={<>Guarda imágenes significativas sin convertir la memoria en una obligación.</>}
+        />
 
         {loading ? (
           <Text style={styles.empty}>Cargando…</Text>
@@ -151,14 +151,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  backButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  backPlaceholder: { width: 40, height: 40 },
+  backButton: {
+    width: 44, height: 44, borderRadius: 21,
+    backgroundColor: 'rgba(255,251,243,0.98)',
+    borderColor: colors.line, borderWidth: 1,
+    alignItems: 'center', justifyContent: 'center', elevation: 2,
+  },
+  backPlaceholder: { width: 44, height: 44 },
   backText: { color: colors.navy, fontSize: 38, lineHeight: 40 },
-  topTitle: { color: colors.gold, fontSize: typeScale.caption, fontWeight: '800', letterSpacing: 2 },
+  topTitle: { color: colors.goldDeep, fontSize: typeScale.caption, fontWeight: '800', letterSpacing: 2 },
   hero: { paddingTop: spacing.lg, paddingBottom: spacing.sm, gap: spacing.sm },
   title: {
     color: colors.navyDeep,
-    fontFamily: 'serif',
+    fontFamily: fonts.heading,
     fontSize: typeScale.title,
     lineHeight: 39,
     fontWeight: '700',
@@ -176,7 +181,7 @@ const styles = StyleSheet.create({
   image: { width: '100%', aspectRatio: 1 },
   caption: { padding: spacing.sm, gap: 3 },
   captionTitle: { color: colors.navyDeep, fontSize: typeScale.caption, fontWeight: '700' },
-  captionText: { color: colors.inkSoft, fontSize: 11, lineHeight: 15 },
+  captionText: { color: colors.inkSoft, fontSize: 13, lineHeight: 18 },
   emptyCard: {
     borderRadius: radius.lg,
     backgroundColor: '#FFF8E9',

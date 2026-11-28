@@ -19,6 +19,9 @@ import {
   setProtectScreenCapture as persistProtectScreenCapture,
 } from '@/data/repositories/security-repository';
 
+import { createAndroidCapturePolicy } from './android-capture-policy';
+import { shouldLockAfterTransition } from './permission-dialog-policy';
+
 type SecurityActionResult = {
   ok: boolean;
   message: string | null;
@@ -32,6 +35,7 @@ type SecurityContextValue = {
   unlock: () => Promise<SecurityActionResult>;
   setBiometricLock: (enabled: boolean) => Promise<SecurityActionResult>;
   setProtectScreenCapture: (enabled: boolean) => Promise<SecurityActionResult>;
+  runWithPermissionDialog: <T>(request: () => Promise<T>) => Promise<T>;
 };
 
 const SCREEN_CAPTURE_KEY = 'emaus-security';
@@ -44,6 +48,7 @@ const SecurityContext = createContext<SecurityContextValue>({
   unlock: async () => ({ ok: true, message: null }),
   setBiometricLock: async () => ({ ok: false, message: null }),
   setProtectScreenCapture: async () => ({ ok: false, message: null }),
+  runWithPermissionDialog: async (request) => request(),
 });
 
 async function authenticateDevice(): Promise<SecurityActionResult> {
@@ -96,6 +101,16 @@ export function SecurityProvider({ children }: PropsWithChildren) {
   const [biometricLock, setBiometricLockState] = useState(false);
   const [protectScreenCapture, setProtectScreenCaptureState] = useState(false);
   const appStateRef = useRef(AppState.currentState);
+  const captureDesiredRef = useRef(false);
+  const permissionDialogDepthRef = useRef(0);
+  const permissionBackgroundRef = useRef(false);
+  const androidCapturePolicy = useMemo(
+    () => createAndroidCapturePolicy({
+      prevent: (key) => ScreenCapture.preventScreenCaptureAsync(key),
+      allow: (key) => ScreenCapture.allowScreenCaptureAsync(key),
+    }),
+    []
+  );
 
   useEffect(() => {
     let active = true;
@@ -135,10 +150,14 @@ export function SecurityProvider({ children }: PropsWithChildren) {
 
   useEffect(() => {
     if (!isReady || Platform.OS === 'web') return;
+    captureDesiredRef.current = protectScreenCapture || isLocked;
 
     async function applyCapturePolicy() {
       try {
-        if (protectScreenCapture || isLocked) {
+        if (Platform.OS === 'android') {
+          // Renueva la clave nativa sin liberar la anterior hasta asegurar FLAG_SECURE.
+          await androidCapturePolicy.setProtected(captureDesiredRef.current);
+        } else if (protectScreenCapture || isLocked) {
           await ScreenCapture.preventScreenCaptureAsync(SCREEN_CAPTURE_KEY);
         } else {
           await ScreenCapture.allowScreenCaptureAsync(SCREEN_CAPTURE_KEY);
@@ -151,29 +170,67 @@ export function SecurityProvider({ children }: PropsWithChildren) {
             await ScreenCapture.disableAppSwitcherProtectionAsync();
           }
         }
-      } catch {
-        // Esta protección adicional nunca debe impedir abrir EMAÚS.
+      } catch (error) {
+        // El error debe ser visible en logs sin impedir la apertura ni ocultar el fallo.
+        console.warn('EMAÚS: no se pudo aplicar la protección de capturas.', error);
       }
     }
 
     void applyCapturePolicy();
-  }, [biometricLock, isLocked, isReady, protectScreenCapture]);
+  }, [androidCapturePolicy, biometricLock, isLocked, isReady, protectScreenCapture]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (nextState) => {
       const previous = appStateRef.current;
       appStateRef.current = nextState;
 
-      if (
-        biometricLock &&
-        previous === 'active' &&
-        nextState === 'background'
-      ) {
+      const permissionDialogOpen = permissionDialogDepthRef.current > 0;
+      if (permissionDialogOpen && previous !== 'background' && nextState === 'background') {
+        permissionBackgroundRef.current = true;
+      }
+      if (shouldLockAfterTransition({
+        biometricEnabled: biometricLock,
+        wasNotBackground: previous !== 'background',
+        isBackground: nextState === 'background',
+        permissionDialogOpen,
+      })) {
         setIsLocked(true);
+      }
+      if (nextState === 'active') {
+        permissionBackgroundRef.current = false;
+      }
+
+      // HONOR/Android puede recrear la ventana y perder FLAG_SECURE en reanudación.
+      // Una nueva clave fuerza de nuevo la llamada nativa (mismo key es no-op).
+      if (nextState === 'active' && Platform.OS === 'android' && captureDesiredRef.current) {
+        void androidCapturePolicy.setProtected(true).catch((error) => {
+          console.warn('EMAÚS: no se pudo restaurar FLAG_SECURE.', error);
+        });
       }
     });
 
-    return () => subscription.remove();
+    // Android emite 'blur' al bajar las notificaciones, aunque EMAÚS siga
+    // en primer plano. Solo un cambio real a 'background' puede bloquearla.
+    return () => {
+      subscription.remove();
+    };
+  }, [androidCapturePolicy, biometricLock]);
+
+  const runWithPermissionDialog = useCallback(async <T,>(request: () => Promise<T>): Promise<T> => {
+    permissionDialogDepthRef.current += 1;
+    try {
+      return await request();
+    } finally {
+      permissionDialogDepthRef.current -= 1;
+      // Si el usuario salió realmente de EMAÚS durante el permiso, se bloquea.
+      // Una interrupción fugaz del diálogo NO debe destruir el grabador.
+      if (permissionDialogDepthRef.current === 0 && permissionBackgroundRef.current) {
+        setTimeout(() => {
+          if (AppState.currentState !== 'active' && biometricLock) setIsLocked(true);
+          permissionBackgroundRef.current = false;
+        }, 400);
+      }
+    }
   }, [biometricLock]);
 
   const unlock = useCallback(async () => {
@@ -197,7 +254,7 @@ export function SecurityProvider({ children }: PropsWithChildren) {
         return { ok: true, message: null };
       }
 
-      const result = await authenticateDevice();
+      const result = await runWithPermissionDialog(authenticateDevice);
       if (!result.ok) return result;
 
       await persistBiometricLock(db, enabled);
@@ -206,7 +263,7 @@ export function SecurityProvider({ children }: PropsWithChildren) {
 
       return { ok: true, message: null };
     },
-    [biometricLock, db]
+    [biometricLock, db, runWithPermissionDialog]
   );
 
   const setProtectScreenCapture = useCallback(
@@ -235,6 +292,7 @@ export function SecurityProvider({ children }: PropsWithChildren) {
       unlock,
       setBiometricLock,
       setProtectScreenCapture,
+      runWithPermissionDialog,
     }),
     [
       biometricLock,
@@ -243,6 +301,7 @@ export function SecurityProvider({ children }: PropsWithChildren) {
       protectScreenCapture,
       setBiometricLock,
       setProtectScreenCapture,
+      runWithPermissionDialog,
       unlock,
     ]
   );

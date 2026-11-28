@@ -32,7 +32,8 @@ export async function completeOnboarding(db: SQLiteDatabase) {
   const checkinId = draft.currentEmotion ? Crypto.randomUUID() : null;
   const now = new Date().toISOString();
 
-  await db.withExclusiveTransactionAsync(async (txn) => {
+  await db.withTransactionAsync(async () => {
+    const txn = db;
     await txn.runAsync(
       `UPDATE grief_journeys
          SET active = 0, updated_at = ?

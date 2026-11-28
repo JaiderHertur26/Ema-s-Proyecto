@@ -177,8 +177,6 @@ export async function listFutureSpecialDatesForNotifications(
   db: SQLiteDatabase
 ): Promise<NotificationSpecialDate[]> {
   const ownerId = await getOwnerId(db);
-  const today = new Date().toISOString().slice(0, 10);
-
   return db.getAllAsync<NotificationSpecialDate>(
     `SELECT
        id,
@@ -188,10 +186,7 @@ export async function listFutureSpecialDatesForNotifications(
      FROM special_dates
      WHERE owner_id = ?
        AND notify = 1
-       AND deleted_at IS NULL
-       AND date >= ?
      ORDER BY date ASC`,
-    ownerId,
-    today
+    ownerId
   );
 }

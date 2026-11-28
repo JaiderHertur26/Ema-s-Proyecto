@@ -1,4 +1,19 @@
+import { useEffect } from 'react';
+import {
+  CormorantGaramond_500Medium,
+  CormorantGaramond_600SemiBold,
+  CormorantGaramond_700Bold,
+  useFonts as useCormorantFonts,
+} from '@expo-google-fonts/cormorant-garamond';
+import {
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  Inter_700Bold,
+  useFonts as useInterFonts,
+} from '@expo-google-fonts/inter';
 import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 
 import { DatabaseProvider } from '@/data/database/database-provider';
@@ -9,7 +24,34 @@ import { AppSecurityGate } from '@/services/security/app-security-gate';
 import { SecurityProvider } from '@/services/security/security-provider';
 import { SyncProvider } from '@/services/sync/sync-provider';
 
+void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+
 export default function RootLayout() {
+  const [cormorantLoaded, cormorantError] = useCormorantFonts({
+    CormorantGaramond_500Medium,
+    CormorantGaramond_600SemiBold,
+    CormorantGaramond_700Bold,
+  });
+
+  const [interLoaded, interError] = useInterFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+  });
+
+  const fontsReady = (cormorantLoaded || !!cormorantError) && (interLoaded || !!interError);
+
+  useEffect(() => {
+    if (fontsReady) {
+      void SplashScreen.hideAsync();
+    }
+  }, [fontsReady]);
+
+  if (!fontsReady) {
+    return null;
+  }
+
   return (
     <DatabaseProvider>
       <SecurityProvider>

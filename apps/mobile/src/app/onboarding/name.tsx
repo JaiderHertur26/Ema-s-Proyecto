@@ -1,7 +1,8 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@/components/emaus/primary-button';
@@ -9,7 +10,8 @@ import {
   getOnboardingDraft,
   setOnboardingName,
 } from '@/data/repositories/onboarding-repository';
-import { colors, radius, spacing, typeScale } from '@/design/tokens';
+import { colors, fonts, radius, spacing, typeScale } from '@/design/tokens';
+import { brandAssets } from '@/design/brand-assets';
 
 export default function NameScreen() {
   const db = useSQLiteContext();
@@ -36,10 +38,11 @@ export default function NameScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      <Image source={brandAssets.botanicalCorner} style={styles.botanical} accessible={false} />
       <View style={styles.content}>
         <View style={styles.topRow}>
           <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.backButton}>
-            <Text style={styles.backText}>‹</Text>
+            <Ionicons name="chevron-back" color={colors.navy} size={23} />
           </Pressable>
           <View style={styles.progress}>
             <View style={styles.progressDot} />
@@ -93,6 +96,7 @@ export default function NameScreen() {
 }
 
 const styles = StyleSheet.create({
+  botanical: { position: 'absolute', right: -110, bottom: -110, width: 330, height: 330, opacity: 0.16 },
   safeArea: {
     flex: 1,
     backgroundColor: colors.cream,
@@ -109,14 +113,14 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   backButton: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },
   backPlaceholder: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
   },
   backText: {
     color: colors.navy,
@@ -145,7 +149,7 @@ const styles = StyleSheet.create({
   },
   title: {
     color: colors.navyDeep,
-    fontFamily: 'serif',
+    fontFamily: fonts.heading,
     fontSize: typeScale.title,
     lineHeight: 38,
     textAlign: 'center',

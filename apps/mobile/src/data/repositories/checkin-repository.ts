@@ -2,6 +2,7 @@ import * as Crypto from 'expo-crypto';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import type { Emotion, EmotionIntensity, EmotionalCheckin } from '@/domain/types';
+import { isCurrentLocalDay } from '@/domain/local-day';
 
 import { enqueueSync } from './sync-repository';
 
@@ -32,7 +33,8 @@ export async function addEmotionalCheckin(
   const now = new Date().toISOString();
   const context = getContext();
 
-  await db.withExclusiveTransactionAsync(async (txn) => {
+  await db.withTransactionAsync(async () => {
+    const txn = db;
     await txn.runAsync(
       `INSERT INTO emotional_checkins (
         id, owner_id, journey_id, emotion, intensity, context, created_at
@@ -74,7 +76,8 @@ export async function addEmotionalCheckin(
 
 export async function getLatestEmotionalCheckin(
   db: SQLiteDatabase,
-  journeyId: string
+  journeyId: string,
+  options: { todayOnly?: boolean } = {}
 ): Promise<Pick<EmotionalCheckin, 'emotion' | 'intensity' | 'createdAt'> | null> {
   const row = await db.getFirstAsync<{
     emotion: Emotion;
@@ -89,7 +92,7 @@ export async function getLatestEmotionalCheckin(
     journeyId
   );
 
-  if (!row) return null;
+  if (!row || (options.todayOnly && !isCurrentLocalDay(row.created_at))) return null;
 
   return {
     emotion: row.emotion,

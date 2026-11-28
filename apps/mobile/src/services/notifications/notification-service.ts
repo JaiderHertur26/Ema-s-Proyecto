@@ -386,25 +386,18 @@ export async function rebuildNotificationSchedule(
     for (const specialDate of specialDates) {
       const parts = dateParts(specialDate.date);
       if (!parts) continue;
-
-      const when = localDate(
-        parts,
-        preferences.dailyHour,
-        preferences.dailyMinute
-      );
-
-      if (
-        await scheduleDateNotification({
-          identifier: `emaus-special-${specialDate.id}`,
-          title: 'Una fecha importante para ti',
-          body:
-            'EMAÚS está contigo hoy. Si lo deseas, abre la app cuando tengas un momento para ti.',
-          date: when,
-          kind: 'special_date',
-        })
-      ) {
-        scheduledCount += 1;
-      }
+      await scheduleYearlyNotification({
+        identifier: `emaus-special-${specialDate.id}`,
+        title: 'Una fecha importante para ti',
+        body:
+          'EMAÚS está contigo hoy. Si lo deseas, abre la app cuando tengas un momento para ti.',
+        month: parts.month,
+        day: parts.day,
+        hour: preferences.dailyHour,
+        minute: preferences.dailyMinute,
+        kind: 'special_date',
+      });
+      scheduledCount += 1;
     }
   }
 

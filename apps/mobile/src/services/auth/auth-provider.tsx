@@ -117,7 +117,16 @@ export function AuthProvider({ children }: PropsWithChildren) {
             message: null,
           });
         })
-        .catch(() => undefined);
+        .catch(() => {
+          // Un fallo al asociar la sesión no debe aparentar un respaldo seguro.
+          // Conservar los datos locales y bloquear la sincronización remota.
+          setIdentity({
+            status: 'local_only',
+            remoteUserId: null,
+            message:
+              'No fue posible verificar la identidad de este dispositivo. Tus recuerdos locales siguen guardados; comprueba la conexión antes de respaldar.',
+          });
+        });
     });
 
     return () => subscription.unsubscribe();

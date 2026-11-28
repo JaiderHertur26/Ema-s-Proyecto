@@ -1,8 +1,10 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { colors, radius, spacing, typeScale } from '@/design/tokens';
+import { EditorialHero } from '@/components/emaus/editorial-hero';
+import { colors, fonts, radius, spacing, typeScale } from '@/design/tokens';
 
 export default function SupportNowScreen() {
   return (
@@ -10,18 +12,18 @@ export default function SupportNowScreen() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.topRow}>
           <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.backButton}>
-            <Text style={styles.backText}>‹</Text>
+            <Ionicons name="chevron-back" color={colors.navy} size={23} />
           </Pressable>
           <Text style={styles.topTitle}>COMPAÑÍA HUMANA</Text>
           <View style={styles.backPlaceholder} />
         </View>
 
-        <View style={styles.hero}>
-          <Text style={styles.title}>No tienes que sostener esto solo</Text>
-          <Text style={styles.subtitle}>
-            La aplicación puede acompañarte unos minutos, pero hay momentos en que una voz o una presencia real es lo más importante.
-          </Text>
-        </View>
+        <EditorialHero
+          variant="care"
+          eyebrow="LA PRESENCIA DE OTROS IMPORTA"
+          title={<>No tienes que sostener esto solo</>}
+          subtitle={<>La aplicación puede acompañarte unos minutos, pero hay momentos en que una voz o una presencia real es lo más importante.</>}
+        />
 
         <View style={styles.card}>
           <Text style={styles.number}>1</Text>
@@ -83,14 +85,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  backButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  backPlaceholder: { width: 40, height: 40 },
+  backButton: {
+    width: 44, height: 44, borderRadius: 21,
+    backgroundColor: 'rgba(255,251,243,0.98)',
+    borderColor: colors.line, borderWidth: 1,
+    alignItems: 'center', justifyContent: 'center', elevation: 2,
+  },
+  backPlaceholder: { width: 44, height: 44 },
   backText: { color: colors.navy, fontSize: 38, lineHeight: 40 },
-  topTitle: { color: colors.gold, fontSize: 11, fontWeight: '800', letterSpacing: 1.1 },
+  topTitle: { color: colors.goldDeep, fontSize: 14, fontWeight: '800', letterSpacing: 1.1 },
   hero: { paddingTop: spacing.lg, paddingBottom: spacing.sm, gap: spacing.sm },
   title: {
     color: colors.navyDeep,
-    fontFamily: 'serif',
+    fontFamily: fonts.heading,
     fontSize: typeScale.title,
     lineHeight: 39,
     fontWeight: '700',
@@ -106,8 +113,8 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   number: {
-    color: colors.gold,
-    fontFamily: 'serif',
+    color: colors.goldDeep,
+    fontFamily: fonts.heading,
     fontSize: typeScale.heading,
     fontWeight: '700',
     width: 28,

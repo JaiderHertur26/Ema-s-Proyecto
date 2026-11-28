@@ -1,10 +1,39 @@
+import type { ComponentProps } from 'react';
+import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
-import { StyleSheet, Text, type ColorValue } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions, type ColorValue } from 'react-native';
 
-import { colors, typeScale } from '@/design/tokens';
+import { colors, fonts, shadows } from '@/design/tokens';
 
-function TabIcon({ symbol, color }: { symbol: string; color: ColorValue }) {
-  return <Text style={[styles.icon, { color }]}>{symbol}</Text>;
+type IoniconName = ComponentProps<typeof Ionicons>['name'];
+
+function TabIcon({
+  name,
+  color,
+  focused,
+}: {
+  name: IoniconName;
+  color: ColorValue;
+  focused: boolean;
+}) {
+  return (
+    <View style={[styles.iconWrap, focused && styles.iconWrapActive]}>
+      <Ionicons color={focused ? colors.white : color} name={name} size={20} />
+    </View>
+  );
+}
+
+function TabLabel({ text, color }: { text: string; color: ColorValue }) {
+  const { width } = useWindowDimensions();
+  return (
+    <Text
+      accessible={false}
+      allowFontScaling={false}
+      numberOfLines={1}
+      style={[styles.label, width <= 340 && styles.labelSmall, { color }]}>
+      {width <= 340 && text === 'Recuerdos' ? 'Memorias' : text}
+    </Text>
+  );
 }
 
 export default function MainTabsLayout() {
@@ -14,44 +43,65 @@ export default function MainTabsLayout() {
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.navy,
-        tabBarInactiveTintColor: colors.inkSoft,
+        tabBarInactiveTintColor: '#7B858E',
         tabBarLabelStyle: styles.label,
         tabBarStyle: styles.tabBar,
+        tabBarItemStyle: styles.item,
         tabBarHideOnKeyboard: true,
       }}>
       <Tabs.Screen
         name="today"
         options={{
           title: 'Hoy',
-          tabBarIcon: ({ color }) => <TabIcon color={color} symbol="⌂" />,
+          tabBarAccessibilityLabel: 'Hoy',
+          tabBarLabel: ({ color }) => <TabLabel text="Hoy" color={color} />,
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon color={color} focused={focused} name="home-outline" />
+          ),
         }}
       />
       <Tabs.Screen
         name="journey"
         options={{
           title: 'Mi Camino',
-          tabBarIcon: ({ color }) => <TabIcon color={color} symbol="⌁" />,
+          tabBarAccessibilityLabel: 'Mi Camino',
+          tabBarLabel: ({ color }) => <TabLabel text="Camino" color={color} />,
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon color={color} focused={focused} name="trail-sign-outline" />
+          ),
         }}
       />
       <Tabs.Screen
         name="pray"
         options={{
           title: 'Orar',
-          tabBarIcon: ({ color }) => <TabIcon color={color} symbol="✝" />,
+          tabBarAccessibilityLabel: 'Orar',
+          tabBarLabel: ({ color }) => <TabLabel text="Orar" color={color} />,
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon color={color} focused={focused} name="heart-outline" />
+          ),
         }}
       />
       <Tabs.Screen
         name="memories"
         options={{
           title: 'Recuerdos',
-          tabBarIcon: ({ color }) => <TabIcon color={color} symbol="▣" />,
+          tabBarAccessibilityLabel: 'Recuerdos',
+          tabBarLabel: ({ color }) => <TabLabel text="Recuerdos" color={color} />,
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon color={color} focused={focused} name="images-outline" />
+          ),
         }}
       />
       <Tabs.Screen
         name="me"
         options={{
           title: 'Para mí',
-          tabBarIcon: ({ color }) => <TabIcon color={color} symbol="○" />,
+          tabBarAccessibilityLabel: 'Para mí',
+          tabBarLabel: ({ color }) => <TabLabel text="Para mí" color={color} />,
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon color={color} focused={focused} name="person-outline" />
+          ),
         }}
       />
     </Tabs>
@@ -60,18 +110,40 @@ export default function MainTabsLayout() {
 
 const styles = StyleSheet.create({
   tabBar: {
-    minHeight: 64,
-    paddingTop: 6,
+    minHeight: 84,
+    paddingTop: 7,
     paddingBottom: 8,
-    backgroundColor: colors.creamElevated,
-    borderTopColor: colors.line,
+    backgroundColor: 'rgba(255,252,246,0.98)',
+    borderTopColor: 'rgba(229,217,199,0.88)',
+    borderTopWidth: 1,
+    ...shadows.soft,
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 14,
+    elevation: 12,
   },
+  item: {
+    paddingTop: 1,
+  },
+  labelSmall: { fontSize: 12, letterSpacing: -0.65 },
   label: {
-    fontSize: typeScale.caption - 1,
-    fontWeight: '600',
+    fontFamily: fonts.bodySemibold,
+    fontSize: 12,
+    letterSpacing: -0.25,
+    marginTop: 1,
+    textAlign: 'center',
+    includeFontPadding: false,
+    lineHeight: 14,
+    minHeight: 28,
   },
-  icon: {
-    fontSize: 22,
-    lineHeight: 24,
+  iconWrap: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconWrapActive: {
+    backgroundColor: colors.navy,
   },
 });

@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -10,7 +11,7 @@ import {
   getActiveJourneySummary,
   type ActiveJourneySummary,
 } from '@/data/repositories/journey-repository';
-import { colors, radius, spacing, typeScale } from '@/design/tokens';
+import { colors, fonts, radius, spacing, typeScale } from '@/design/tokens';
 import {
   getDifficultMomentOption,
   normalizeDifficultMomentType,
@@ -62,7 +63,7 @@ export default function DifficultMomentSupportScreen() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.topRow}>
           <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.backButton}>
-            <Text style={styles.backText}>‹</Text>
+            <Ionicons name="chevron-back" color={colors.navy} size={23} />
           </Pressable>
           <Text style={styles.topTitle}>ESTOY AQUÍ CONTIGO</Text>
           <View style={styles.backPlaceholder} />
@@ -126,15 +127,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  backButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  backPlaceholder: { width: 40, height: 40 },
+  backButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  backPlaceholder: { width: 44, height: 44 },
   backText: { color: colors.navy, fontSize: 38, lineHeight: 40 },
-  topTitle: { color: colors.gold, fontSize: 11, fontWeight: '800', letterSpacing: 1.1 },
+  topTitle: { color: colors.goldDeep, fontSize: 14, fontWeight: '800', letterSpacing: 1.1 },
   hero: { paddingTop: spacing.lg, paddingBottom: spacing.sm, gap: spacing.sm },
-  eyebrow: { color: colors.gold, fontSize: typeScale.caption, fontWeight: '800', letterSpacing: 1 },
+  eyebrow: { color: colors.goldDeep, fontSize: typeScale.caption, fontWeight: '800', letterSpacing: 1 },
   title: {
     color: colors.navyDeep,
-    fontFamily: 'serif',
+    fontFamily: fonts.heading,
     fontSize: typeScale.title,
     lineHeight: 39,
     fontWeight: '700',
@@ -153,7 +154,7 @@ const styles = StyleSheet.create({
   cardEyebrow: { color: colors.navy, fontSize: typeScale.caption, fontWeight: '800', letterSpacing: 1 },
   body: { color: colors.ink, fontSize: typeScale.body, lineHeight: 27 },
   step: { color: colors.navyDeep, fontSize: typeScale.body, lineHeight: 27, fontWeight: '600' },
-  prayer: { color: colors.ink, fontFamily: 'serif', fontSize: typeScale.body, lineHeight: 28 },
+  prayer: { color: colors.ink, fontFamily: fonts.heading, fontSize: typeScale.body, lineHeight: 28 },
   primary: {
     minHeight: 56,
     borderRadius: radius.pill,

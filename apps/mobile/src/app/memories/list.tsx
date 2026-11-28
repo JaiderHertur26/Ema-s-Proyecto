@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -13,7 +14,8 @@ import {
   type MemoryCategory,
   type MemoryRecord,
 } from '@/data/repositories/memory-repository';
-import { colors, radius, spacing, typeScale } from '@/design/tokens';
+import { EditorialHero } from '@/components/emaus/editorial-hero';
+import { colors, fonts, radius, spacing, typeScale } from '@/design/tokens';
 
 const labels: Record<MemoryCategory, string> = {
   story: 'Su historia',
@@ -88,18 +90,18 @@ export default function MemoryListScreen() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.topRow}>
           <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.backButton}>
-            <Text style={styles.backText}>‹</Text>
+            <Ionicons name="chevron-back" color={colors.navy} size={23} />
           </Pressable>
           <Text style={styles.topTitle}>RECUERDOS</Text>
           <View style={styles.backPlaceholder} />
         </View>
 
-        <View style={styles.hero}>
-          <Text style={styles.title}>{title}</Text>
-          <Text style={styles.subtitle}>
-            {journey?.name ? `Recuerdos de ${journey.name}` : 'Tu memoria agradecida'}
-          </Text>
-        </View>
+        <EditorialHero
+          variant="memory"
+          eyebrow="HUELLAS DE SU HISTORIA"
+          title={<>{title}</>}
+          subtitle={<>{journey?.name ? `Recuerdos de ${journey.name}` : 'Tu memoria agradecida'}</>}
+        />
 
         {loading ? (
           <Text style={styles.empty}>Cargando…</Text>
@@ -142,14 +144,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  backButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  backPlaceholder: { width: 40, height: 40 },
+  backButton: {
+    width: 44, height: 44, borderRadius: 21,
+    backgroundColor: 'rgba(255,251,243,0.98)',
+    borderColor: colors.line, borderWidth: 1,
+    alignItems: 'center', justifyContent: 'center', elevation: 2,
+  },
+  backPlaceholder: { width: 44, height: 44 },
   backText: { color: colors.navy, fontSize: 38, lineHeight: 40 },
-  topTitle: { color: colors.gold, fontSize: typeScale.caption, fontWeight: '800', letterSpacing: 2 },
+  topTitle: { color: colors.goldDeep, fontSize: typeScale.caption, fontWeight: '800', letterSpacing: 2 },
   hero: { paddingTop: spacing.lg, paddingBottom: spacing.sm, gap: spacing.xs },
   title: {
     color: colors.navyDeep,
-    fontFamily: 'serif',
+    fontFamily: fonts.heading,
     fontSize: typeScale.title,
     lineHeight: 39,
     fontWeight: '700',
@@ -166,7 +173,7 @@ const styles = StyleSheet.create({
   },
   date: { color: colors.inkSoft, fontSize: typeScale.caption },
   itemTitle: { color: colors.navyDeep, fontSize: typeScale.bodySmall, fontWeight: '700' },
-  itemContent: { color: colors.ink, fontFamily: 'serif', fontSize: typeScale.body, lineHeight: 26 },
+  itemContent: { color: colors.ink, fontFamily: fonts.heading, fontSize: typeScale.body, lineHeight: 26 },
   emptyCard: {
     borderRadius: radius.lg,
     backgroundColor: '#FFF8E9',

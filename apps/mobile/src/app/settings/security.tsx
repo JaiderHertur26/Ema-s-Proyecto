@@ -1,6 +1,8 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { router } from 'expo-router';
 import {
+  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -10,7 +12,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { colors, radius, spacing, typeScale } from '@/design/tokens';
+import { EditorialHero } from '@/components/emaus/editorial-hero';
+import { colors, fonts, radius, spacing, typeScale } from '@/design/tokens';
 import { useSecurity } from '@/services/security/security-provider';
 
 export default function SecuritySettingsScreen() {
@@ -28,6 +31,8 @@ export default function SecuritySettingsScreen() {
     try {
       const result = await security.setBiometricLock(enabled);
       if (!result.ok) setMessage(result.message);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'No se pudo cambiar el bloqueo.');
     } finally {
       setChangingLock(false);
     }
@@ -42,6 +47,8 @@ export default function SecuritySettingsScreen() {
     try {
       const result = await security.setProtectScreenCapture(enabled);
       if (!result.ok) setMessage(result.message);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'No se pudo cambiar la protección de capturas.');
     } finally {
       setChangingCapture(false);
     }
@@ -57,19 +64,19 @@ export default function SecuritySettingsScreen() {
             accessibilityRole="button"
             onPress={() => router.back()}
             style={styles.backButton}>
-            <Text style={styles.backText}>‹</Text>
+            <Ionicons name="chevron-back" color={colors.navy} size={23} />
           </Pressable>
           <Text style={styles.topTitle}>PRIVACIDAD Y SEGURIDAD</Text>
           <View style={styles.backPlaceholder} />
         </View>
 
-        <View style={styles.hero}>
-          <Text style={styles.title}>Tu historia merece cuidado.</Text>
-          <Text style={styles.subtitle}>
-            Estas opciones protegen este dispositivo. No cambian tu experiencia
-            espiritual ni comparten información con terceros.
-          </Text>
-        </View>
+        <EditorialHero
+          variant="settings"
+          eyebrow="PROTECCIÓN DE TUS RECUERDOS"
+          title={<>Tu historia merece cuidado.</>}
+          subtitle={<>Estas opciones protegen este dispositivo. No cambian tu experiencia
+            espiritual ni comparten información con terceros.</>}
+        />
 
         <View style={styles.card}>
           <View style={styles.settingRow}>
@@ -161,6 +168,32 @@ export default function SecuritySettingsScreen() {
           </View>
         </View>
 
+        <View style={styles.card}>
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => void Linking.openURL('https://emaus-privacidad.vercel.app/privacidad/')
+              .catch(() => setMessage('No fue posible abrir la política de privacidad.'))}
+            style={styles.settingRow}>
+            <View style={styles.settingCopy}>
+              <Text style={styles.settingTitle}>Política de privacidad</Text>
+              <Text style={styles.settingText}>Conoce cómo se usan y protegen tus datos.</Text>
+            </View>
+            <Ionicons name="open-outline" size={20} color={colors.navy} />
+          </Pressable>
+          <View style={styles.divider} />
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => void Linking.openURL('https://emaus-privacidad.vercel.app/eliminar-cuenta/')
+              .catch(() => setMessage('No fue posible abrir la solicitud de eliminación.'))}
+            style={styles.settingRow}>
+            <View style={styles.settingCopy}>
+              <Text style={styles.settingTitle}>Eliminar cuenta y datos</Text>
+              <Text style={styles.settingText}>Solicita la eliminación de tu cuenta y recuerdos asociados.</Text>
+            </View>
+            <Ionicons name="open-outline" size={20} color={colors.navy} />
+          </Pressable>
+        </View>
+
         <Text style={styles.note}>
           Estas protecciones reducen riesgos, pero ningún sistema puede garantizar
           seguridad absoluta. Mantén también protegido tu teléfono.
@@ -187,14 +220,14 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   backButton: {
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
+    width: 44, height: 44, borderRadius: 21,
+    backgroundColor: 'rgba(255,251,243,0.98)',
+    borderColor: colors.line, borderWidth: 1,
+    alignItems: 'center', justifyContent: 'center', elevation: 2,
   },
   backPlaceholder: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
   },
   backText: {
     color: colors.navy,
@@ -202,8 +235,8 @@ const styles = StyleSheet.create({
     lineHeight: 40,
   },
   topTitle: {
-    color: colors.gold,
-    fontSize: 10,
+    color: colors.goldDeep,
+    fontSize: 14,
     fontWeight: '800',
     letterSpacing: 1.1,
   },
@@ -214,7 +247,7 @@ const styles = StyleSheet.create({
   },
   title: {
     color: colors.navyDeep,
-    fontFamily: 'serif',
+    fontFamily: fonts.heading,
     fontSize: typeScale.title,
     lineHeight: 39,
     fontWeight: '700',
@@ -278,7 +311,7 @@ const styles = StyleSheet.create({
   },
   infoEyebrow: {
     color: colors.navy,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '900',
     letterSpacing: 1,
   },

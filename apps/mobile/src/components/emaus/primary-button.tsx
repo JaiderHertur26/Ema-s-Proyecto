@@ -1,6 +1,7 @@
+import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
-import { colors, radius, spacing, typeScale } from '@/design/tokens';
+import { colors, fonts, radius, shadows, spacing, typeScale } from '@/design/tokens';
 
 type PrimaryButtonProps = {
   label: string;
@@ -21,33 +22,33 @@ export function PrimaryButton({ label, onPress, disabled = false }: PrimaryButto
         disabled && styles.disabled,
       ]}>
       <Text style={styles.label}>{label}</Text>
-      <Text aria-hidden style={styles.arrow}>→</Text>
+      <Ionicons color={colors.white} name="arrow-forward" size={20} />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   button: {
-    minHeight: 56,
+    minHeight: 58,
     borderRadius: radius.pill,
     paddingHorizontal: spacing.lg,
     backgroundColor: colors.navy,
+    borderWidth: 1,
+    borderColor: '#0A355A',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.md,
+    gap: spacing.sm,
+    ...shadows.soft,
   },
   label: {
     color: colors.white,
-    fontSize: typeScale.body,
-    fontWeight: '700',
-  },
-  arrow: {
-    color: colors.white,
-    fontSize: 22,
+    fontFamily: fonts.bodyBold,
+    fontSize: typeScale.bodySmall,
+    letterSpacing: 0.1,
   },
   pressed: {
-    opacity: 0.88,
+    opacity: 0.9,
     transform: [{ scale: 0.99 }],
   },
   disabled: {

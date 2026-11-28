@@ -7,6 +7,9 @@ export const supportedSyncTables = [
   'memories',
   'letters',
   'prayer_logs',
+  'support_contacts',
+  'masses',
+  'special_dates',
 ] as const;
 
 export type SupportedSyncTable = (typeof supportedSyncTables)[number];
@@ -217,6 +220,38 @@ export async function buildRemoteEntity(
       };
     }
 
+    case 'support_contacts': {
+      const row = await db.getFirstAsync<{
+        id:string; name:string; relationship:string|null;phone:string|null;
+        support_type:string|null;notes:string|null;created_at:string;
+        updated_at:string;deleted_at:string|null;
+      }>('SELECT id,name,relationship,phone,support_type,notes,created_at,updated_at,deleted_at FROM support_contacts WHERE id = ?',entityId);
+      if(!row)return null;
+      return {id:row.id,user_id:remoteUserId,name:row.name,relationship:row.relationship,
+        phone:row.phone,support_type:row.support_type,notes:row.notes,created_at:row.created_at,
+        client_updated_at:row.updated_at,deleted_at:row.deleted_at};
+    }
+    case 'masses': {
+      const row = await db.getFirstAsync<{
+        id:string;loved_one_id:string|null;mass_date:string;parish:string|null;
+        intention:string|null;note:string|null;created_at:string;updated_at:string;deleted_at:string|null;
+      }>('SELECT id,loved_one_id,mass_date,parish,intention,note,created_at,updated_at,deleted_at FROM masses WHERE id = ?',entityId);
+      if(!row)return null;
+      return {id:row.id,user_id:remoteUserId,loved_one_id:row.loved_one_id,mass_date:row.mass_date,
+        parish:row.parish,intention:row.intention,note:row.note,created_at:row.created_at,
+        client_updated_at:row.updated_at,deleted_at:row.deleted_at};
+    }
+    case 'special_dates': {
+      const row = await db.getFirstAsync<{
+        id:string;loved_one_id:string;type:string;date:string;label:string|null;
+        notify:number;created_at:string;updated_at:string;deleted_at:string|null;
+      }>('SELECT id,loved_one_id,type,date,label,notify,created_at,updated_at,deleted_at FROM special_dates WHERE id = ?',entityId);
+      if(!row)return null;
+      return {id:row.id,user_id:remoteUserId,loved_one_id:row.loved_one_id,
+        type:row.type,date:row.date,label:row.label,notify:row.notify===1,
+        created_at:row.created_at,client_updated_at:row.updated_at,deleted_at:row.deleted_at};
+    }
+
     case 'prayer_logs': {
       const row = await db.getFirstAsync<{
         id: string;
@@ -407,6 +442,49 @@ export async function applyRemoteEntity(
         String(row.created_at),
         String(row.client_updated_at),
         nullableString(row.deleted_at)
+      );
+      return;
+
+    case 'support_contacts':
+      await db.runAsync(
+        `INSERT INTO support_contacts
+          (id,owner_id,name,relationship,phone,support_type,notes,created_at,updated_at,deleted_at)
+          VALUES (?,?,?,?,?,?,?,?,?,?)
+          ON CONFLICT(id) DO UPDATE SET name=excluded.name,relationship=excluded.relationship,
+            phone=excluded.phone,support_type=excluded.support_type,notes=excluded.notes,
+            updated_at=excluded.updated_at,deleted_at=excluded.deleted_at`,
+        String(row.id),localOwnerId,String(row.name),nullableString(row.relationship),
+        nullableString(row.phone),nullableString(row.support_type),nullableString(row.notes),
+        String(row.created_at),String(row.client_updated_at),nullableString(row.deleted_at)
+      );
+      return;
+
+    case 'masses':
+      await db.runAsync(
+        `INSERT INTO masses
+          (id,owner_id,loved_one_id,mass_date,parish,intention,note,created_at,updated_at,deleted_at)
+          VALUES (?,?,?,?,?,?,?,?,?,?)
+          ON CONFLICT(id) DO UPDATE SET loved_one_id=excluded.loved_one_id,
+            mass_date=excluded.mass_date,parish=excluded.parish,intention=excluded.intention,
+            note=excluded.note,updated_at=excluded.updated_at,deleted_at=excluded.deleted_at`,
+        String(row.id),localOwnerId,nullableString(row.loved_one_id),
+        String(row.mass_date),nullableString(row.parish),nullableString(row.intention),
+        nullableString(row.note),String(row.created_at),
+        String(row.client_updated_at),nullableString(row.deleted_at)
+      );
+      return;
+
+    case 'special_dates':
+      await db.runAsync(
+        `INSERT INTO special_dates
+          (id,owner_id,loved_one_id,type,date,label,notify,created_at,updated_at,deleted_at)
+          VALUES (?,?,?,?,?,?,?,?,?,?)
+          ON CONFLICT(id) DO UPDATE SET loved_one_id=excluded.loved_one_id,type=excluded.type,
+            date=excluded.date,label=excluded.label,notify=excluded.notify,
+            updated_at=excluded.updated_at,deleted_at=excluded.deleted_at`,
+        String(row.id),localOwnerId,String(row.loved_one_id),String(row.type),String(row.date),
+        nullableString(row.label),row.notify===true?1:0,String(row.created_at),
+        String(row.client_updated_at),nullableString(row.deleted_at)
       );
       return;
 
