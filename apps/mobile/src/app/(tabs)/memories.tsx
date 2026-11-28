@@ -22,9 +22,16 @@ export default function MemoriesScreen() {
   const db = useSQLiteContext();
   const [journey, setJourney] = useState<ActiveJourneySummary | null>(null);
 
+  const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
   useEffect(() => {
-    getActiveJourneySummary(db).then(setJourney);
-  }, [db]);
+    let active = true;
+    getActiveJourneySummary(db)
+      .then((result) => { if (active) { setJourney(result); setLoadError(false); } })
+      .catch(() => { if (active) setLoadError(true); });
+    return () => { active = false; };
+  }, [db, attempt]);
 
   const sections: MemorySection[] = [
     {
@@ -81,6 +88,11 @@ export default function MemoriesScreen() {
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {loadError && (
+          <Pressable accessibilityRole="button" onPress={() => setAttempt((value) => value + 1)} style={styles.row}>
+            <Text style={styles.rowTitle}>No pudimos cargar tu camino. Toca para reintentar.</Text>
+          </Pressable>
+        )}
         <View style={styles.hero}>
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>{journey?.name?.charAt(0).toUpperCase() || '♥'}</Text>
@@ -126,9 +138,9 @@ export default function MemoriesScreen() {
         </View>
 
         <View style={styles.memoryPrinciple}>
-          <Text style={styles.memoryPrincipleTitle}>Recordar sin quedar atrapado.</Text>
+          <Text style={styles.memoryPrincipleTitle}>Recordar también es una forma de amar.</Text>
           <Text style={styles.memoryPrincipleText}>
-            EMAÚS busca ayudarte a conservar lo vivido y a integrar esa memoria dentro de la vida que continúa.
+            Puedes volver a tus recuerdos cuando lo desees. Lo vivido tiene un lugar en tu historia, también en la vida que continúa.
           </Text>
         </View>
       </ScrollView>
@@ -139,7 +151,7 @@ export default function MemoriesScreen() {
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.cream },
   content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
-  hero: { alignItems: 'center', paddingTop: spacing.xl, paddingBottom: spacing.xl, gap: spacing.sm },
+  hero: { alignItems: 'center', marginVertical: spacing.md, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: '#F5E5CC', gap: spacing.sm },
   avatar: {
     width: 84,
     height: 84,
@@ -152,7 +164,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   avatarText: { color: colors.navyDeep, fontFamily: 'serif', fontSize: 34, fontWeight: '700' },
-  title: { color: colors.navyDeep, fontFamily: 'serif', fontSize: typeScale.title, fontWeight: '700' },
+  title: { textAlign: 'center', color: colors.navyDeep, fontFamily: 'serif', fontSize: typeScale.title, fontWeight: '700' },
   subtitle: { color: colors.inkSoft, fontSize: typeScale.bodySmall },
   list: { gap: spacing.sm },
   row: {
@@ -162,11 +174,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.line,
     paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
   },
-  rowPlanned: { opacity: 0.7 },
+  rowPlanned: { backgroundColor: colors.cream },
   pressed: { opacity: 0.84, transform: [{ scale: 0.995 }] },
   icon: { width: 30, color: colors.gold, fontSize: 22, textAlign: 'center' },
   plannedIcon: { color: colors.inkSoft },
@@ -176,7 +189,7 @@ const styles = StyleSheet.create({
   rowSubtitle: { color: colors.inkSoft, fontSize: typeScale.caption, marginTop: 3 },
   plannedTag: {
     color: colors.inkSoft,
-    fontSize: 9,
+    fontSize: typeScale.caption,
     fontWeight: '800',
     letterSpacing: 0.7,
   },
