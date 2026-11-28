@@ -217,6 +217,11 @@ export default function TodayScreen() {
           <Text style={styles.cardText}>{copy.prayer}</Text>
         </View>
 
+        <Pressable accessibilityRole="button" onPress={() => router.push('/guidance')} style={styles.card}>
+          <Text style={styles.sectionTitle}>Orientaciones para el camino</Text>
+          <Text style={styles.cardText}>Primeros días, familia, fe y apoyo humano.</Text>
+        </Pressable>
+
         <Pressable
           accessibilityRole="button"
           onPress={() => router.push('/difficult-moment')}
