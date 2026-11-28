@@ -60,5 +60,10 @@
     "lint": "eslint src",
     "verify:engine": "node scripts/verify-accompaniment-engine.mjs"
   },
-  "private": true
+  "private": true,
+  "overrides": {
+    "@expo/fingerprint": {
+      "minimatch": "11.0.9"
+    }
+  }
 }
