@@ -20,7 +20,6 @@ const available = [
 ] as const;
 
 const planned = [
-  ['◌', 'Santo Rosario', 'Misterios y ofrecimiento'],
   ['✝', 'Santa Misa', 'Ofrecer y registrar una intención'],
   ['✦', 'Novenario', 'Nueve días de oración'],
 ] as const;
@@ -70,6 +69,9 @@ export default function PrayScreen() {
           <Text style={styles.chevron}>›</Text>
         </Pressable>
 
+        <Pressable accessibilityRole="button" onPress={() => router.push('/prayer/rosary')} style={styles.row}>
+          <Text style={styles.rowIcon}>◌</Text><View style={styles.rowCopy}><Text style={styles.rowTitle}>Santo Rosario</Text><Text style={styles.rowSubtitle}>Cinco misterios y oraciones guiadas</Text></View><Text style={styles.rowChevron}>›</Text>
+        </Pressable>
         <Text style={styles.sectionLabel}>DISPONIBLE AHORA</Text>
         <View style={styles.list}>
           {available.map((item) => (
