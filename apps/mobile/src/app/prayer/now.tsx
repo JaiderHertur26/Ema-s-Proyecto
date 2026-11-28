@@ -12,9 +12,22 @@ import {
 import { logPrayer } from '@/data/repositories/prayer-repository';
 import { colors, radius, spacing, typeScale } from '@/design/tokens';
 
-type PrayerMode = 'daily' | 'psalm' | 'simple';
+type PrayerMode = 'daily' | 'psalm' | 'simple' | 'night' | 'anniversary' | 'departed';
 
 const modeCopy: Record<PrayerMode, { title: string; reference?: string; body: string }> = {
+  night: {
+    title: 'Cuando llega la noche',
+    reference: 'Cf. Salmo 4,9',
+    body: 'Señor Jesús, esta noche te confío mi cansancio y la ausencia de {{name}}. No tengo que resolverlo todo antes de descansar. Recibe a quien amo en tu misericordia y acompáñame mientras llega un nuevo día. Amén.',
+  },
+  anniversary: {
+    title: 'En una fecha significativa',
+    body: 'Padre de misericordia, hoy recuerdo de manera especial a {{name}}. Gracias por el bien que compartimos. Acoge mi gratitud y mi tristeza, y ayúdame a vivir este día con libertad, sin exigirme sentir algo determinado. Amén.',
+  },
+  departed: {
+    title: 'Por nuestros difuntos',
+    body: 'Dales, Señor, el descanso eterno. Y brille para ellos la luz perpetua. Que descansen en paz. Amén.\n\nTe encomendamos especialmente a {{name}} y a todos los fieles difuntos.',
+  },
   daily: {
     title: 'Oración para este momento',
     reference: 'En la presencia de Dios',
@@ -36,7 +49,7 @@ const modeCopy: Record<PrayerMode, { title: string; reference?: string; body: st
 
 function normalizeMode(mode: string | string[] | undefined): PrayerMode {
   const value = Array.isArray(mode) ? mode[0] : mode;
-  if (value === 'psalm' || value === 'simple') return value;
+  if (value === 'psalm' || value === 'simple' || value === 'night' || value === 'anniversary' || value === 'departed') return value;
   return 'daily';
 }
 
@@ -47,9 +60,10 @@ export default function PrayNowScreen() {
   const [journey, setJourney] = useState<ActiveJourneySummary | null>(null);
   const [saving, setSaving] = useState(false);
   const [offered, setOffered] = useState(false);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
-    getActiveJourneySummary(db).then(setJourney);
+    getActiveJourneySummary(db).then(setJourney).catch(() => setError(true));
   }, [db]);
 
   const name = journey?.name || 'tu ser querido';
@@ -59,10 +73,13 @@ export default function PrayNowScreen() {
   async function finishPrayer() {
     if (saving) return;
 
+    setError(false);
     setSaving(true);
     try {
-      await logPrayer(db, journey?.lovedOneId ?? null, mode);
+      await logPrayer(db, journey?.lovedOneId ?? null, mode === 'night' || mode === 'anniversary' || mode === 'departed' ? 'daily' : mode);
       setOffered(true);
+    } catch {
+      setError(true);
     } finally {
       setSaving(false);
     }
@@ -115,6 +132,7 @@ export default function PrayNowScreen() {
           Esta oración no pretende afirmar el destino eterno de una persona concreta; la confiamos a la misericordia de Dios.
         </Text>
 
+        {error && <Text accessibilityRole="alert" style={styles.note}>No pudimos cargar o guardar el registro. Puedes orar igualmente y volver cuando quieras.</Text>}
         <PrimaryButton
           disabled={saving}
           label="He terminado mi oración"

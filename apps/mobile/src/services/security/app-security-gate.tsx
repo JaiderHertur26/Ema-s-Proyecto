@@ -1,5 +1,5 @@
 import { type PropsWithChildren, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { colors, radius, spacing, typeScale } from '@/design/tokens';
@@ -23,6 +23,8 @@ export function AppSecurityGate({ children }: PropsWithChildren) {
       if (!result.ok) {
         setMessage(result.message);
       }
+    } catch {
+      setMessage('No fue posible verificar tu identidad. Inténtalo de nuevo.');
     } finally {
       setUnlocking(false);
     }
@@ -38,7 +40,8 @@ export function AppSecurityGate({ children }: PropsWithChildren) {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <View style={styles.content}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.panel}>
         <View style={styles.symbol}>
           <Text style={styles.symbolText}>✦</Text>
         </View>
@@ -51,6 +54,7 @@ export function AppSecurityGate({ children }: PropsWithChildren) {
 
         <Pressable
           accessibilityRole="button"
+          accessibilityState={{ disabled: unlocking, busy: unlocking }}
           disabled={unlocking}
           onPress={handleUnlock}
           style={({ pressed }) => [
@@ -63,12 +67,13 @@ export function AppSecurityGate({ children }: PropsWithChildren) {
           </Text>
         </Pressable>
 
-        {message && <Text style={styles.message}>{message}</Text>}
+        {message && <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.message}>{message}</Text>}
 
         <Text style={styles.note}>
           EMAÚS no conoce ni almacena tu huella, rostro o código del dispositivo.
         </Text>
-      </View>
+        </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -83,10 +88,21 @@ const styles = StyleSheet.create({
     backgroundColor: colors.cream,
   },
   content: {
-    flex: 1,
+    flexGrow: 1,
+    paddingVertical: spacing.xl,
     paddingHorizontal: spacing.xl,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  panel: {
+    width: '100%',
+    maxWidth: 480,
+    alignItems: 'center',
+    padding: spacing.lg,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.creamElevated,
   },
   symbol: {
     width: 72,
@@ -104,7 +120,7 @@ const styles = StyleSheet.create({
     fontSize: 34,
   },
   eyebrow: {
-    color: colors.gold,
+    color: colors.navy,
     fontSize: typeScale.caption,
     fontWeight: '800',
     letterSpacing: 1.4,
@@ -128,6 +144,8 @@ const styles = StyleSheet.create({
   },
   button: {
     minHeight: 56,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.md,
     alignSelf: 'stretch',
     borderRadius: radius.pill,
     backgroundColor: colors.navy,
@@ -139,6 +157,7 @@ const styles = StyleSheet.create({
     color: colors.white,
     fontSize: typeScale.bodySmall,
     fontWeight: '800',
+    textAlign: 'center',
   },
   message: {
     color: colors.danger,

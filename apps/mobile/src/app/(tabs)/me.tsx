@@ -56,7 +56,7 @@ const identityCopy: Record<
 };
 
 function formatSyncDate(value: string | null) {
-  if (!value) return null;
+  if (!value || !Number.isFinite(new Date(value).getTime())) return null;
 
   return new Intl.DateTimeFormat('es-CO', {
     dateStyle: 'medium',
@@ -144,6 +144,7 @@ export default function MeScreen() {
             (status === 'anonymous' || status === 'permanent') && (
               <Pressable
                 accessibilityRole="button"
+                accessibilityState={{ disabled: sync.isSyncing, busy: sync.isSyncing }}
                 disabled={sync.isSyncing}
                 onPress={() => sync.syncNow()}
                 style={({ pressed }) => [
@@ -163,7 +164,7 @@ export default function MeScreen() {
             const isSecurity = title === 'Privacidad y seguridad';
             const isNotifications = title === 'Notificaciones';
 
-            if (isSecurity || isNotifications) {
+            if (isSecurity || isNotifications || title === 'Mi red de apoyo' || title === 'Mi sacerdote o parroquia' || title === 'Profesional de confianza' || title === 'Ayuda' || title === 'Acerca de EMAÚS') {
               return (
                 <Pressable
                   key={title}
@@ -172,7 +173,7 @@ export default function MeScreen() {
                     router.push(
                       isSecurity
                         ? '/settings/security'
-                        : '/settings/notifications'
+                        : isNotifications ? '/settings/notifications' : title === 'Ayuda' || title === 'Acerca de EMAÚS' ? '/guidance' : '/support'
                     )
                   }
                   style={({ pressed }) => [
@@ -195,6 +196,7 @@ export default function MeScreen() {
                 <View style={styles.copy}>
                   <Text style={styles.rowTitle}>{title}</Text>
                   <Text style={styles.rowSubtitle}>{subtitle}</Text>
+                  <Text style={styles.rowSubtitle}>Próximamente</Text>
                 </View>
               </View>
             );
@@ -208,8 +210,8 @@ export default function MeScreen() {
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.cream },
   content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
-  hero: { paddingTop: spacing.xl, paddingBottom: spacing.lg, gap: spacing.sm },
-  eyebrow: { color: colors.gold, fontSize: typeScale.caption, fontWeight: '800', letterSpacing: 2 },
+  hero: { marginVertical: spacing.md, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: '#E8F0E4', gap: spacing.sm },
+  eyebrow: { color: colors.navy, fontSize: typeScale.caption, fontWeight: '800', letterSpacing: 2 },
   title: {
     color: colors.navyDeep,
     fontFamily: 'serif',

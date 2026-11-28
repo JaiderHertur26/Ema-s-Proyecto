@@ -4,7 +4,7 @@ import { StyleSheet, Text, type ColorValue } from 'react-native';
 import { colors, typeScale } from '@/design/tokens';
 
 function TabIcon({ symbol, color }: { symbol: string; color: ColorValue }) {
-  return <Text style={[styles.icon, { color }]}>{symbol}</Text>;
+  return <Text accessible={false} style={[styles.icon, { color }]}>{symbol}</Text>;
 }
 
 export default function MainTabsLayout() {
@@ -15,6 +15,7 @@ export default function MainTabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: colors.navy,
         tabBarInactiveTintColor: colors.inkSoft,
+        tabBarActiveBackgroundColor: '#E8F0E4',
         tabBarLabelStyle: styles.label,
         tabBarStyle: styles.tabBar,
         tabBarHideOnKeyboard: true,
@@ -60,9 +61,7 @@ export default function MainTabsLayout() {
 
 const styles = StyleSheet.create({
   tabBar: {
-    minHeight: 64,
-    paddingTop: 6,
-    paddingBottom: 8,
+    paddingTop: 4,
     backgroundColor: colors.creamElevated,
     borderTopColor: colors.line,
   },

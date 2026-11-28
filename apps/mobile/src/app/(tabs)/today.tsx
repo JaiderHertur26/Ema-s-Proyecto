@@ -32,11 +32,11 @@ const emotions: { value: Emotion; label: string; icon: string }[] = [
   { value: 'unknown', label: 'No sé', icon: '…' },
 ];
 
-function getGreeting() {
+function getDayTheme() {
   const hour = new Date().getHours();
-  if (hour < 12) return 'Buenos días';
-  if (hour < 19) return 'Buenas tardes';
-  return 'Buenas noches';
+  if (hour < 12) return { greeting: 'Buenos días', background: '#E8F0E4', accent: '#39583D', symbol: '☀' };
+  if (hour < 19) return { greeting: 'Buenas tardes', background: '#F5E5CC', accent: '#775022', symbol: '✦' };
+  return { greeting: 'Buenas noches', background: '#18354D', accent: '#FFFFFF', symbol: '☾' };
 }
 
 function journeySubtitle(journey: ActiveJourneySummary) {
@@ -56,6 +56,8 @@ export default function TodayScreen() {
   const [journey, setJourney] = useState<ActiveJourneySummary | null>(null);
   const [emotion, setEmotion] = useState<Emotion | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [savingEmotion, setSavingEmotion] = useState<Emotion | null>(null);
 
   useEffect(() => {
@@ -80,15 +82,22 @@ export default function TodayScreen() {
     }
 
     load().catch(() => {
-      if (active) setLoading(false);
+      if (active) {
+        setError('No pudimos abrir tu acompañamiento. Puedes intentarlo de nuevo.');
+        setLoading(false);
+      }
     });
 
     return () => {
       active = false;
     };
-  }, [db]);
+  }, [db, attempt]);
 
-  const greeting = useMemo(() => getGreeting(), []);
+  const [dayTheme, setDayTheme] = useState(getDayTheme);
+  useEffect(() => {
+    const timer = setInterval(() => setDayTheme(getDayTheme()), 60000);
+    return () => clearInterval(timer);
+  }, []);
 
   const decision = useMemo(() => {
     if (!journey) return null;
@@ -109,13 +118,29 @@ export default function TodayScreen() {
   async function handleEmotion(nextEmotion: Emotion) {
     if (!journey || savingEmotion) return;
 
+    setError(null);
     setSavingEmotion(nextEmotion);
     try {
       await addEmotionalCheckin(db, journey.journeyId, nextEmotion);
       setEmotion(nextEmotion);
+    } catch {
+      setError('No pudimos guardar cómo te sientes. Puedes intentarlo de nuevo.');
     } finally {
       setSavingEmotion(null);
     }
+  }
+
+  if (!loading && error && (!journey || !copy)) {
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.content}>
+          <Text accessibilityRole="alert" style={styles.intro}>{error}</Text>
+          <Pressable accessibilityRole="button" style={styles.difficultButton} onPress={() => { setError(null); setLoading(true); setAttempt((value) => value + 1); }}>
+            <Text style={styles.difficultText}>Intentar de nuevo</Text>
+          </Pressable>
+        </View>
+      </SafeAreaView>
+    );
   }
 
   if (loading || !journey || !copy) {
@@ -125,9 +150,10 @@ export default function TodayScreen() {
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.header}>
-          <Text style={styles.greeting}>{greeting}.</Text>
-          <Text style={styles.title}>Hoy caminamos contigo.</Text>
+        <View style={[styles.header, { backgroundColor: dayTheme.background }]}>
+          <Text accessible={false} style={[styles.daySymbol, { color: dayTheme.accent }]}>{dayTheme.symbol}</Text>
+          <Text accessibilityRole="header" style={[styles.greeting, { color: dayTheme.accent }]}>{dayTheme.greeting}.</Text>
+          <Text style={[styles.title, { color: dayTheme.accent }]}>Hoy caminamos contigo.</Text>
         </View>
 
         <View style={styles.personCard}>
@@ -152,7 +178,7 @@ export default function TodayScreen() {
                 <Pressable
                   key={item.value}
                   accessibilityRole="button"
-                  accessibilityState={{ selected }}
+                  accessibilityState={{ selected, disabled: savingEmotion !== null }}
                   disabled={savingEmotion !== null}
                   onPress={() => handleEmotion(item.value)}
                   style={[styles.emotionChip, selected && styles.emotionChipSelected]}>
@@ -164,6 +190,7 @@ export default function TodayScreen() {
               );
             })}
           </ScrollView>
+          {error && <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.intro}>{error}</Text>}
           <Text style={styles.intro}>{copy.intro}</Text>
         </View>
 
@@ -190,6 +217,11 @@ export default function TodayScreen() {
           <Text style={styles.cardText}>{copy.prayer}</Text>
         </View>
 
+        <Pressable accessibilityRole="button" onPress={() => router.push('/guidance')} style={styles.card}>
+          <Text style={styles.sectionTitle}>Orientaciones para el camino</Text>
+          <Text style={styles.cardText}>Primeros días, familia, fe y apoyo humano.</Text>
+        </Pressable>
+
         <Pressable
           accessibilityRole="button"
           onPress={() => router.push('/difficult-moment')}
@@ -205,7 +237,8 @@ const styles = StyleSheet.create({
   loading: { flex: 1, backgroundColor: colors.cream },
   safeArea: { flex: 1, backgroundColor: colors.cream },
   content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md },
-  header: { paddingTop: spacing.md, paddingBottom: spacing.sm },
+  header: { padding: spacing.lg, borderRadius: radius.lg, gap: spacing.xs },
+  daySymbol: { fontSize: 28, marginBottom: spacing.sm },
   greeting: {
     color: colors.navyDeep,
     fontFamily: 'serif',
@@ -248,6 +281,7 @@ const styles = StyleSheet.create({
   emotionChip: {
     minWidth: 86,
     minHeight: 72,
+    paddingVertical: spacing.sm,
     paddingHorizontal: spacing.sm,
     borderRadius: radius.md,
     borderWidth: 1,
@@ -282,6 +316,7 @@ const styles = StyleSheet.create({
   cardText: { color: colors.ink, fontSize: typeScale.body, lineHeight: 25 },
   difficultButton: {
     minHeight: 54,
+    padding: spacing.md,
     borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: colors.navy,
@@ -289,5 +324,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: spacing.sm,
   },
-  difficultText: { color: colors.navy, fontSize: typeScale.bodySmall, fontWeight: '700' },
+  difficultText: { textAlign: 'center', color: colors.navy, fontSize: typeScale.bodySmall, fontWeight: '700' },
 });
