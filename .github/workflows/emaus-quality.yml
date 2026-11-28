@@ -32,6 +32,7 @@ jobs:
       - run: npx --no-install tsc --noEmit
       - run: npx expo-doctor
       - run: node ../../tools/test_emaus_journal_v8.cjs
+      - run: node ../../tools/test_emaus_migration_v7_real_sqlite.cjs
       - run: node ../../tools/test_emaus_routes.cjs
       - run: npm audit --omit=dev --audit-level=moderate
       - name: Dependency audit
@@ -73,6 +74,8 @@ jobs:
       - run: npm ci
       - run: npx expo install --check
       - run: npx expo prebuild --platform android --non-interactive
+      - run: node ../../tools/test_emaus_native_brand.cjs
+      - run: node ../../tools/test_emaus_play_media_policy.cjs
       - run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --max-workers=2 --no-daemon -Dorg.gradle.jvmargs='-Xmx5g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8'
         working-directory: apps/mobile/android
       - name: Enable KVM
