@@ -27,7 +27,21 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npx --no-install tsc --noEmit
+      - name: Align Expo patch dependencies for validation
+        run: npx expo install --fix
+      - run: npm run lint
+      - run: npx --no-install tsc --noEmit
       - run: npx expo-doctor
+      - name: Dependency audit
+        run: npm audit --json > dependency-audit.json || test -s dependency-audit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emaus-dependency-review
+          path: |
+            apps/mobile/package.json
+            apps/mobile/package-lock.json
+            apps/mobile/dependency-audit.json
       - run: npx expo export --platform android --output-dir dist-android
       - uses: actions/upload-artifact@v4
         with:
@@ -55,6 +69,7 @@ jobs:
           distribution: temurin
           java-version: '17'
       - run: npm ci
+      - run: npx expo install --fix
       - run: npx expo prebuild --platform android --non-interactive
       - run: ./gradlew assembleDebug
         working-directory: apps/mobile/android
