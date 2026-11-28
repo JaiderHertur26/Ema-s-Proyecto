@@ -43,6 +43,8 @@ function formatCurrentMoment(journey: ActiveJourneySummary) {
 export default function JourneyScreen() {
   const db = useSQLiteContext();
   const [journey, setJourney] = useState<ActiveJourneySummary | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [visits, setVisits] = useState<JourneyStageVisit[]>([]);
 
   useFocusEffect(
@@ -65,12 +67,13 @@ export default function JourneyScreen() {
         setVisits(result);
       }
 
-      load();
+      setLoadError(false);
+      load().catch(() => { if (active) setLoadError(true); });
 
       return () => {
         active = false;
       };
-    }, [db])
+    }, [db, attempt])
   );
 
   const currentStageId = useMemo(() => {
@@ -85,6 +88,7 @@ export default function JourneyScreen() {
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {loadError && <Pressable accessibilityRole="button" onPress={() => setAttempt((value) => value + 1)} style={styles.currentMoment}><Text style={styles.currentMomentText}>No pudimos cargar tu camino. Toca para reintentar.</Text></Pressable>}
         <View style={styles.hero}>
           <Text style={styles.eyebrow}>MI CAMINO</Text>
           <Text style={styles.title}>Tu camino con {journey?.name || 'tu ser querido'}</Text>
@@ -175,8 +179,8 @@ export default function JourneyScreen() {
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.cream },
   content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
-  hero: { paddingTop: spacing.lg, paddingBottom: spacing.lg, gap: spacing.sm },
-  eyebrow: { color: colors.gold, fontSize: typeScale.caption, fontWeight: '800', letterSpacing: 2 },
+  hero: { marginVertical: spacing.md, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: '#E8F0E4', gap: spacing.sm },
+  eyebrow: { color: colors.navy, fontSize: typeScale.caption, fontWeight: '800', letterSpacing: 2 },
   title: {
     color: colors.navyDeep,
     fontFamily: 'serif',
@@ -195,7 +199,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xl,
   },
   currentMomentEyebrow: {
-    color: colors.gold,
+    color: colors.navy,
     fontSize: typeScale.caption,
     fontWeight: '800',
     letterSpacing: 1,
