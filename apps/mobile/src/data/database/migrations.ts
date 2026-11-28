@@ -320,4 +320,16 @@ export const migrations: Migration[] = [
       ALTER TABLE special_dates ADD COLUMN deleted_at TEXT;
     `,
   },
+  {
+    version: 8,
+    sql: `
+      CREATE TABLE IF NOT EXISTS journal_entries_local (
+        id INTEGER PRIMARY KEY,
+        owner_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+        body TEXT NOT NULL CHECK (length(trim(body)) BETWEEN 1 AND 20000),
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_journal_owner_date ON journal_entries_local(owner_id, created_at DESC);
+    `,
+  },
 ];
