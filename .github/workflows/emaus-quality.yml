@@ -32,6 +32,8 @@ jobs:
       - run: npx --no-install tsc --noEmit
       - run: npx expo-doctor
       - run: node ../../tools/test_emaus_journal_v8.cjs
+      - run: node ../../tools/test_emaus_routes.cjs
+      - run: npm audit --omit=dev --audit-level=moderate
       - name: Dependency audit
         run: npm audit --json > dependency-audit.json || test -s dependency-audit.json
       - uses: actions/upload-artifact@v4
