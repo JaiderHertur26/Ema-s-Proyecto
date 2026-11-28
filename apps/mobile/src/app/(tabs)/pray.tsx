@@ -28,15 +28,27 @@ export default function PrayScreen() {
   const db = useSQLiteContext();
   const [journey, setJourney] = useState<ActiveJourneySummary | null>(null);
 
+  const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
   useEffect(() => {
-    getActiveJourneySummary(db).then(setJourney);
-  }, [db]);
+    let active = true;
+    getActiveJourneySummary(db)
+      .then((result) => { if (active) { setJourney(result); setLoadError(false); } })
+      .catch(() => { if (active) setLoadError(true); });
+    return () => { active = false; };
+  }, [db, attempt]);
 
   const lovedOneName = journey?.name || 'tu ser querido';
 
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {loadError && (
+          <Pressable accessibilityRole="button" onPress={() => setAttempt((value) => value + 1)} style={styles.row}>
+            <Text style={styles.rowTitle}>No pudimos cargar tu camino. Toca para reintentar.</Text>
+          </Pressable>
+        )}
         <View style={styles.hero}>
           <Text style={styles.eyebrow}>ORAR</Text>
           <Text style={styles.title}>Orar por {lovedOneName}</Text>
@@ -75,7 +87,7 @@ export default function PrayScreen() {
           ))}
         </View>
 
-        <Text style={styles.sectionLabel}>SIGUIENTES RECORRIDOS DE ORACIÓN</Text>
+        <Text style={styles.sectionLabel}>PRÓXIMAMENTE · RECORRIDOS DE ORACIÓN</Text>
         <View style={styles.list}>
           {planned.map(([icon, title, subtitle]) => (
             <View key={title} style={[styles.row, styles.rowPlanned]}>
@@ -99,8 +111,8 @@ export default function PrayScreen() {
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.cream },
   content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md },
-  hero: { paddingTop: spacing.lg, paddingBottom: spacing.md, gap: spacing.sm },
-  eyebrow: { color: colors.gold, fontSize: typeScale.caption, fontWeight: '800', letterSpacing: 2 },
+  hero: { marginTop: spacing.md, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: '#E8F0E4', gap: spacing.sm },
+  eyebrow: { color: colors.navy, fontSize: typeScale.caption, fontWeight: '800', letterSpacing: 2 },
   title: {
     color: colors.navyDeep,
     fontFamily: 'serif',
@@ -114,6 +126,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     backgroundColor: colors.navy,
     paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
@@ -143,7 +156,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
   },
-  rowPlanned: { opacity: 0.72 },
+  rowPlanned: { backgroundColor: colors.cream },
   rowIcon: { width: 30, color: colors.navy, fontSize: 22, textAlign: 'center' },
   plannedIcon: { color: colors.gold },
   rowCopy: { flex: 1 },
