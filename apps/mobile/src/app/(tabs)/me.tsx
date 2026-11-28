@@ -164,7 +164,7 @@ export default function MeScreen() {
             const isSecurity = title === 'Privacidad y seguridad';
             const isNotifications = title === 'Notificaciones';
 
-            if (isSecurity || isNotifications) {
+            if (isSecurity || isNotifications || title === 'Mi red de apoyo' || title === 'Mi sacerdote o parroquia' || title === 'Profesional de confianza') {
               return (
                 <Pressable
                   key={title}
@@ -173,7 +173,7 @@ export default function MeScreen() {
                     router.push(
                       isSecurity
                         ? '/settings/security'
-                        : '/settings/notifications'
+                        : isNotifications ? '/settings/notifications' : '/support'
                     )
                   }
                   style={({ pressed }) => [
