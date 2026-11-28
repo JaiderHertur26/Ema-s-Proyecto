@@ -14,14 +14,15 @@ const available = [
   { mode: 'daily', icon: '▤', title: 'Oración del día', subtitle: 'Para el momento que estás viviendo' },
   { mode: 'psalm', icon: '≈', title: 'Un salmo', subtitle: 'Palabras de fe y consuelo' },
   { mode: 'simple', icon: '·', title: 'Cuando no sé qué decir', subtitle: 'Una oración muy breve' },
+  { mode: 'night', icon: '☾', title: 'Cuando llega la noche', subtitle: 'Para descansar en la presencia de Dios' },
+  { mode: 'anniversary', icon: '◆', title: 'Fechas significativas', subtitle: 'Una oración para recordar con libertad' },
+  { mode: 'departed', icon: '✝', title: 'Por los difuntos', subtitle: 'Oración tradicional de la Iglesia' },
 ] as const;
 
 const planned = [
   ['◌', 'Santo Rosario', 'Misterios y ofrecimiento'],
   ['✝', 'Santa Misa', 'Ofrecer y registrar una intención'],
   ['✦', 'Novenario', 'Nueve días de oración'],
-  ['☾', 'Por los difuntos', 'Oraciones tradicionales'],
-  ['◆', 'Fechas especiales', 'Mes, aniversario y cumpleaños'],
 ] as const;
 
 export default function PrayScreen() {
