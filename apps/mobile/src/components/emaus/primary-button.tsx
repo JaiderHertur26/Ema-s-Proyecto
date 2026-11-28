@@ -12,6 +12,7 @@ export function PrimaryButton({ label, onPress, disabled = false }: PrimaryButto
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={label}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
@@ -31,6 +32,7 @@ const styles = StyleSheet.create({
     minHeight: 56,
     borderRadius: radius.pill,
     paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
     backgroundColor: colors.navy,
     flexDirection: 'row',
     alignItems: 'center',
@@ -38,11 +40,14 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   label: {
+    flexShrink: 1,
+    textAlign: 'center',
     color: colors.white,
     fontSize: typeScale.body,
     fontWeight: '700',
   },
   arrow: {
+    flexShrink: 0,
     color: colors.white,
     fontSize: 22,
   },
