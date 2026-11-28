@@ -147,6 +147,7 @@ export default function MeScreen() {
                   else if (item.section === 'account') router.push('/settings/account' as Href);
                   else if (item.section === 'security') router.push('/settings/security');
                   else if (item.section === 'notifications') router.push('/settings/notifications');
+                  else if (item.section === 'help') router.push('/guidance' as Href);
                   else router.push({ pathname: '/settings/personal', params: { section: item.section } } as unknown as Href);
                 }}
                 style={({ pressed }) => [styles.row, pressed && styles.pressed]}>

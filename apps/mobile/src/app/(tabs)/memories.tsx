@@ -88,6 +88,7 @@ export default function MemoriesScreen() {
   }
 
   const sections: MemorySection[] = [
+    { icon: 'journal-outline', title: 'Diario del corazón', subtitle: 'Un espacio privado para expresar lo que vivo', onPress: () => router.push('/memories/journal' as Href) },
     {
       icon: 'book-outline',
       title: 'Su historia',
