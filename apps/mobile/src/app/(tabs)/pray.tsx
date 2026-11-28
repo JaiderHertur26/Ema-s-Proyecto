@@ -21,7 +21,6 @@ const available = [
 
 const planned = [
   ['✝', 'Santa Misa', 'Ofrecer y registrar una intención'],
-  ['✦', 'Novenario', 'Nueve días de oración'],
 ] as const;
 
 export default function PrayScreen() {
@@ -71,6 +70,9 @@ export default function PrayScreen() {
 
         <Pressable accessibilityRole="button" onPress={() => router.push('/prayer/rosary')} style={styles.row}>
           <Text style={styles.rowIcon}>◌</Text><View style={styles.rowCopy}><Text style={styles.rowTitle}>Santo Rosario</Text><Text style={styles.rowSubtitle}>Cinco misterios y oraciones guiadas</Text></View><Text style={styles.rowChevron}>›</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/prayer/novena')} style={styles.row}>
+          <Text style={styles.rowIcon}>✦</Text><View style={styles.rowCopy}><Text style={styles.rowTitle}>Novenario por los difuntos</Text><Text style={styles.rowSubtitle}>Nueve meditaciones y oraciones</Text></View><Text style={styles.rowChevron}>›</Text>
         </Pressable>
         <Text style={styles.sectionLabel}>DISPONIBLE AHORA</Text>
         <View style={styles.list}>
