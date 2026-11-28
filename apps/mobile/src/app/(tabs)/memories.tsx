@@ -82,7 +82,7 @@ export default function MemoriesScreen() {
       icon: '□',
       title: 'Fechas importantes',
       subtitle: 'Cumpleaños y aniversarios',
-      planned: true,
+      onPress: () => router.push('/settings/notifications'),
     },
   ];
 
