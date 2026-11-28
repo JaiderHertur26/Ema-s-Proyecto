@@ -72,7 +72,26 @@ jobs:
           script: |
             APK=apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
             adb install "$APK"
-            adb shell pm list packages -3
+            adb shell pm path com.caminoemaus.emaus
+            adb reverse tcp:8081 tcp:8081
+            (cd apps/mobile && npx expo start --dev-client --localhost > /tmp/emaus-metro.log 2>&1) &
+            for i in $(seq 1 60); do if curl -fsS http://localhost:8081/status | grep -q running; then break; fi; sleep 2; done
+            curl -fsS http://localhost:8081/status | grep -q running
+            adb shell am start -a android.intent.action.VIEW -d "emaus://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081" com.caminoemaus.emaus
+            mkdir -p /tmp/emaus-smoke
+            for i in $(seq 1 60); do
+              adb shell uiautomator dump /sdcard/emaus-ui.xml >/dev/null 2>&1 || true
+              adb pull /sdcard/emaus-ui.xml /tmp/emaus-smoke/ui.xml >/dev/null 2>&1 || true
+              if grep -q "Comenzar mi camino" /tmp/emaus-smoke/ui.xml 2>/dev/null; then break; fi
+              sleep 3
+            done
+            adb exec-out screencap -p > /tmp/emaus-smoke/welcome.png
+            grep -q "Comenzar mi camino" /tmp/emaus-smoke/ui.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emaus-smoke-evidence
+          path: /tmp/emaus-smoke
       - uses: actions/upload-artifact@v4
         with:
           name: emaus-debug-apk
