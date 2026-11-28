@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@/components/emaus/primary-button';
@@ -53,6 +53,7 @@ export default function WelcomeScreen() {
       <View pointerEvents="none" style={styles.lightBottom} />
 
       <SafeAreaView style={styles.safeArea}>
+        <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.hero}>
           <View style={styles.crossWrap}>
             <Text style={styles.cross}>✝</Text>
@@ -70,12 +71,13 @@ export default function WelcomeScreen() {
           <PrimaryButton label="Comenzar mi camino" onPress={() => router.push('/onboarding')} />
           <Text style={styles.note}>Puedes recorrer EMAÚS a tu propio ritmo.</Text>
 
-          <View style={styles.dots} accessibilityLabel="Inicio del recorrido">
+          <View style={styles.dots} accessible={false} importantForAccessibility="no-hide-descendants">
             <View style={[styles.dot, styles.dotActive]} />
             <View style={styles.dot} />
             <View style={styles.dot} />
           </View>
         </View>
+        </ScrollView>
       </SafeAreaView>
     </View>
   );
@@ -91,6 +93,10 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.lg,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    paddingVertical: spacing.lg,
   },
   lightTop: {
     position: 'absolute',
@@ -113,7 +119,8 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   hero: {
-    flex: 1,
+    flexGrow: 1,
+    paddingVertical: spacing.xl,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: spacing.md,
@@ -159,6 +166,9 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   actions: {
+    width: '100%',
+    maxWidth: 480,
+    alignSelf: 'center',
     gap: spacing.md,
   },
   note: {
