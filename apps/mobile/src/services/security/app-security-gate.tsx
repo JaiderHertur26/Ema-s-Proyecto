@@ -44,7 +44,7 @@ export function AppSecurityGate({ children }: PropsWithChildren) {
   }
 
   if (!security.isReady) {
-    return <View style={styles.loading} />;
+    return <SafeAreaView style={styles.loading}>{security.initializationFailed && <View style={{ padding: spacing.lg, gap: spacing.md }}><Text accessibilityRole='alert' style={{ color: colors.navyDeep, fontFamily: fonts.body }}>No pudimos verificar la protección de tus datos. Tus recuerdos permanecen cerrados.</Text><Pressable accessibilityRole='button' onPress={security.retryInitialization} style={{ padding: spacing.md, backgroundColor: colors.navy, borderRadius: radius.md }}><Text style={{ color: colors.white, fontFamily: fonts.bodySemibold }}>Volver a intentar</Text></Pressable></View>}</SafeAreaView>;
   }
 
   if (!security.isLocked) {

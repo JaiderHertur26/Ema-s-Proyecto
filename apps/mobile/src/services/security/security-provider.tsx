@@ -29,6 +29,8 @@ type SecurityActionResult = {
 
 type SecurityContextValue = {
   isReady: boolean;
+  initializationFailed: boolean;
+  retryInitialization: () => void;
   isLocked: boolean;
   biometricLock: boolean;
   protectScreenCapture: boolean;
@@ -42,10 +44,12 @@ const SCREEN_CAPTURE_KEY = 'emaus-security';
 
 const SecurityContext = createContext<SecurityContextValue>({
   isReady: false,
+  initializationFailed: false,
+  retryInitialization: () => {},
   isLocked: false,
   biometricLock: false,
   protectScreenCapture: false,
-  unlock: async () => ({ ok: true, message: null }),
+  unlock: async () => ({ ok: false, message: null }),
   setBiometricLock: async () => ({ ok: false, message: null }),
   setProtectScreenCapture: async () => ({ ok: false, message: null }),
   runWithPermissionDialog: async (request) => request(),
@@ -97,6 +101,9 @@ async function authenticateDevice(): Promise<SecurityActionResult> {
 export function SecurityProvider({ children }: PropsWithChildren) {
   const db = useSQLiteContext();
   const [isReady, setIsReady] = useState(false);
+  const [initializationFailed, setInitializationFailed] = useState(false);
+  const [initializationAttempt, setInitializationAttempt] = useState(0);
+  const retryInitialization = useCallback(() => { setInitializationFailed(false); setInitializationAttempt((value) => value + 1); }, []);
   const [isLocked, setIsLocked] = useState(false);
   const [biometricLock, setBiometricLockState] = useState(false);
   const [protectScreenCapture, setProtectScreenCaptureState] = useState(false);
@@ -119,34 +126,17 @@ export function SecurityProvider({ children }: PropsWithChildren) {
       .then(async (preferences) => {
         if (!active) return;
 
-        let effectiveBiometricLock = preferences.biometricLock;
-
-        if (preferences.biometricLock && Platform.OS !== 'web') {
-          const [hasHardware, enrolled] = await Promise.all([
-            LocalAuthentication.hasHardwareAsync(),
-            LocalAuthentication.isEnrolledAsync(),
-          ]);
-
-          if (!hasHardware || !enrolled) {
-            effectiveBiometricLock = false;
-            await persistBiometricLock(db, false);
-          }
-        }
-
-        if (!active) return;
-
-        setBiometricLockState(effectiveBiometricLock);
+        setBiometricLockState(preferences.biometricLock);
         setProtectScreenCaptureState(preferences.protectScreenCapture);
-        setIsLocked(effectiveBiometricLock);
+        setIsLocked(preferences.biometricLock);
+        setIsReady(true);
       })
-      .finally(() => {
-        if (active) setIsReady(true);
-      });
+      .catch(() => { if (active) { setIsLocked(true); setInitializationFailed(true); } });
 
     return () => {
       active = false;
     };
-  }, [db]);
+  }, [db, initializationAttempt]);
 
   useEffect(() => {
     if (!isReady || Platform.OS === 'web') return;
@@ -286,6 +276,8 @@ export function SecurityProvider({ children }: PropsWithChildren) {
   const value = useMemo<SecurityContextValue>(
     () => ({
       isReady,
+      initializationFailed,
+      retryInitialization,
       isLocked,
       biometricLock,
       protectScreenCapture,
@@ -298,6 +290,8 @@ export function SecurityProvider({ children }: PropsWithChildren) {
       biometricLock,
       isLocked,
       isReady,
+      initializationFailed,
+      retryInitialization,
       protectScreenCapture,
       setBiometricLock,
       setProtectScreenCapture,

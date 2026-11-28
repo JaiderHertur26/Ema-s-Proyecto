@@ -27,8 +27,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npx --no-install tsc --noEmit
-      - name: Align Expo patch dependencies for validation
-        run: npx expo install --fix
+      - run: npx expo install --check
       - run: npm run lint
       - run: npx --no-install tsc --noEmit
       - run: npx expo-doctor
