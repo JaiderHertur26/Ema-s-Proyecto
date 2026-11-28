@@ -1,0 +1,35 @@
+name: EMAUS - Calidad movil
+on:
+  push:
+    branches: ['feature/**', main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/mobile
+    env:
+      CI: 'true'
+      EXPO_PUBLIC_SUPABASE_SYNC_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npx --no-install tsc --noEmit
+      - run: npx expo-doctor
+      - run: npx expo export --platform android --output-dir dist-android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: emaus-android-bundle
+          path: apps/mobile/dist-android
