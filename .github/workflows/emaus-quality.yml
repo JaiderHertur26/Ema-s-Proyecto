@@ -73,7 +73,7 @@ jobs:
       - run: npm ci
       - run: npx expo install --check
       - run: npx expo prebuild --platform android --non-interactive
-      - run: ./gradlew assembleRelease
+      - run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --max-workers=2 --no-daemon -Dorg.gradle.jvmargs='-Xmx5g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8'
         working-directory: apps/mobile/android
       - name: Enable KVM
         working-directory: .
