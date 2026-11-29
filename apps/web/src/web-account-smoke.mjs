@@ -13,7 +13,7 @@ const fakeUser={id:uid,email:'qa@example.invalid',email_confirmed_at:stamp,creat
 const jwt=[{alg:'HS256',typ:'JWT'},{sub:uid,exp:Math.floor(Date.now()/1000)+3600,role:'authenticated'}].map(x=>Buffer.from(JSON.stringify(x)).toString('base64url')).join('.')+'.fake-signature';
 const session={access_token:jwt,refresh_token:'qa-only-token',token_type:'bearer',expires_in:3600,user:fakeUser};
 const tables=Object.fromEntries(['loved_ones','grief_journeys','memories','letters','prayer_logs','special_dates','masses','support_contacts','emotional_checkins'].map(t=>[t,[]]));
-const files=new Map(),errors=[];let signup=0;
+const files=new Map(),errors=[];let signup=0,recoveryRequests=0,passwordUpdates=0;
 try{
  const page=await browser.newPage({viewport:{width:1440,height:1000}});page.on('pageerror',err=>errors.push(err.message));
  await page.route('https://xxcxmzawxsgmcdzzrcsh.supabase.co/**',async route=>{
@@ -23,7 +23,8 @@ try{
   if(method==='OPTIONS')return route.fulfill({status:204,headers});
   if(path==='/auth/v1/signup'){signup++;return json({...fakeUser,email_confirmed_at:null})}
   if(path==='/auth/v1/token')return json(session);
-  if(path==='/auth/v1/user')return json(fakeUser);
+  if(path==='/auth/v1/recover'){recoveryRequests++;assert.equal(u.searchParams.get('redirect_to'),'https://emaus-proyecto.vercel.app/');return json({})}
+  if(path==='/auth/v1/user'){if(method==='PUT'){passwordUpdates++;assert.equal(JSON.parse(req.postData()).password,'Synthetic new password 2026')}return json(fakeUser)}
   if(path==='/auth/v1/logout')return route.fulfill({status:204,headers});
   if(path.startsWith('/rest/v1/')){
    const table=path.split('/').pop();assert.ok(tables[table],table);
@@ -51,6 +52,8 @@ try{
  await page.getByRole('button',{name:'Ver fotografía'}).click();await page.getByAltText('Fotografía de tu recuerdo').waitFor();await page.getByRole('button',{name:'Escritos',exact:true}).click();assert.equal(await page.getByRole('heading',{name:'Foto sintética'}).count(),0);await page.getByLabel('Buscar recuerdos').fill('inexistente');await page.getByText('No hay recuerdos para mostrar.').waitFor();
  await page.getByRole('button',{name:'Orar',exact:true}).click();await page.getByRole('button',{name:/Santo Rosario/}).click();await page.getByRole('heading',{name:'Oraciones iniciales'}).waitFor();await page.getByRole('button',{name:'Continuar',exact:true}).click();await page.getByRole('heading',{name:'La Encarnación del Hijo de Dios'}).waitFor();await page.getByRole('button',{name:'Continuar',exact:true}).click();await page.getByText(/Avemaría 1 de 10/).waitFor();
  await page.getByRole('button',{name:'Para mí',exact:true}).click();await page.getByRole('button',{name:'Cerrar sesión'}).click();await page.getByText('Sesión cerrada.').waitFor();await page.getByRole('button',{name:'Recuerdos',exact:true}).click();await page.getByLabel('Correo electrónico').waitFor();assert.equal(await page.getByText('Historia sintética').count(),0);
+ await page.getByRole('button',{name:'Olvidé mi contraseña'}).click();await page.getByLabel('Correo electrónico').fill(fakeUser.email);await page.getByRole('button',{name:'Solicitar enlace'}).click();await page.getByText(/te llegará un enlace de recuperación/).waitFor();assert.equal(recoveryRequests,1);
+ await page.goto('http://127.0.0.1:'+server.address().port+'/#access_token='+encodeURIComponent(jwt)+'&refresh_token=qa-only-token&type=recovery');await page.reload();await page.getByRole('heading',{name:'Nueva contraseña'}).waitFor();assert.equal(await page.evaluate(()=>location.hash),'');await page.getByLabel('Nueva contraseña',{exact:true}).fill('Synthetic new password 2026');await page.getByLabel('Repite la contraseña').fill('Synthetic new password 2026');await page.getByRole('button',{name:'Actualizar contraseña'}).click();await page.getByText('Contraseña actualizada. Inicia sesión con tu nueva contraseña.').waitFor();assert.equal(passwordUpdates,1);console.log('RECOVERY_LINK_PASSWORD_CHANGE_AND_SESSION_CLOSURE=PASS (mock transport)');
  for(const width of [320,390,768,1440]){await page.setViewportSize({width,height:900});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Overflow '+width)}
  assert.deepEqual(errors,[]);console.log('ACCOUNT_SIGNUP_LOGIN_ONBOARDING=PASS (mock transport)');console.log('CHECKIN_MEMORY_UPLOAD_DOWNLOAD_SEARCH=PASS (mock transport)');console.log('GUIDED_ROSARY_AND_SESSION_LOGOUT=PASS');console.log('320_390_768_1440_NO_OVERFLOW=PASS');
 }finally{await browser.close();server.close()}

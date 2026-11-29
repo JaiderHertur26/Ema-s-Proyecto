@@ -4,3 +4,4 @@ dist/
 web-desktop.png
 web-mobile.png
 .env*
+visual-checks/
