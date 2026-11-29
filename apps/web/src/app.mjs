@@ -4,7 +4,7 @@ import {escapeHtml as e,ownedMediaPath,hashBytes,validateBytes,validateMediaSign
 import {unlockJournal,saveJournal,readJournal} from './journal.mjs';
 import {sets,ourFather,hailMary,glory,creed,salve,dayIntention} from './devotions.mjs';
 import {sources,stageLessons,library,daily,novenaLessons,mysteries,sectionNotes} from './theology.mjs';
-import {selectPortrait} from './portrait.mjs';
+import {selectPortrait,PORTRAIT_MEMORY_TITLE} from './portrait.mjs';
 const app=document.querySelector('#app');
 const AUTH_RETURN='https://emaus-proyecto.vercel.app/';
 const db=__EMAUS_KEY__?createClient(__EMAUS_URL__,__EMAUS_KEY__,{auth:{persistSession:false,autoRefreshToken:true,detectSessionInUrl:false}}):null;
@@ -12,7 +12,7 @@ const icons={today:'<path d="M3 11 12 3l9 8v10H3z"/><path d="M9 21v-7h6v7"/>',jo
 const ico=k=>'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">'+(icons[k]||icons.memories)+'</svg>';
 const nav=[['today','Hoy'],['journey','Mi camino'],['pray','Orar'],['memories','Recuerdos'],['journal','Diario'],['me','Para mí']];
 let page='today',sub='',user=null,account=null,notice='',tone='',busy=false,epoch=0,mediaURLs=new Set(),journalKey=null;
-let recoveryActive=false;let idleTimer;let journalRows=[],memoryFilter='all',memorySearch='',rosarySet='gozosos',rosaryStep=0,novenaDay=1,authMode='login';
+let portraitReturn='today';let recoveryActive=false;let idleTimer;let journalRows=[],memoryFilter='all',memorySearch='',rosarySet='gozosos',rosaryStep=0,novenaDay=1,authMode='login';
 const allowedTables={loved_ones:'id,name,relationship,death_date,created_at',grief_journeys:'id,loved_one_id,active,started_at,created_at',memories:'id,user_id,loved_one_id,type,title,content,media_object_path,media_mime_type,media_size_bytes,created_at',letters:'id,loved_one_id,body,prayer_body,created_at',prayer_logs:'id,loved_one_id,prayer_type,offered_at,created_at',special_dates:'id,type,date,label,created_at',masses:'id,mass_date,parish,intention,created_at',support_contacts:'id,name,relationship,phone,support_type,created_at',emotional_checkins:'id,emotion,intensity,created_at'};
 const prayers=[
 ['daily','Oración para hoy','Un momento sencillo ante Dios','Señor Jesús, camina conmigo en este día. Recibe en tu misericordia a quien amo y ayúdame a conservar la gratitud por su vida. Dame serenidad para lo que no puedo cambiar y esperanza para seguir viviendo. Amén.'],
@@ -51,7 +51,7 @@ function portraitCard(){
  if(!user||!account||!loved())return '';
  const person=loved(),row=selectPortrait(account.memories,person.id,user.id);
  const title=person.name||'Tu ser querido';
- return '<section class="loved-portrait" aria-label="En memoria de tu ser querido"><div class="portrait-frame" '+(row?'data-portrait-slot="'+e(row.id)+'"':'')+'><span class="portrait-initial">'+e(person.name?.trim().charAt(0).toLocaleUpperCase('es')||'♡')+'</span></div><div class="portrait-copy"><div class="eyebrow">En memoria de</div><h2>'+e(title)+'</h2><p>Su historia tiene un lugar en tu camino. El amor recibido puede seguir dando frutos de esperanza.</p>'+btn('go:memories','Mis recuerdos','secondary')+'</div></section>';
+ return '<section class="loved-portrait" aria-label="En memoria de tu ser querido"><button type="button" class="portrait-frame portrait-edit" data-action="edit-portrait" aria-label="'+(row?'Cambiar foto del familiar':'Añadir foto del familiar')+'" '+(row?'data-portrait-slot="'+e(row.id)+'"':'')+'><span class="portrait-initial">'+e(person.name?.trim().charAt(0).toLocaleUpperCase('es')||'♡')+'</span></button><div class="portrait-copy"><div class="eyebrow">En memoria de</div><h2>'+e(title)+'</h2><p>Su historia tiene un lugar en tu camino. El amor recibido puede seguir dando frutos de esperanza.</p><div class="row portrait-actions">'+btn('edit-portrait',row?'Cambiar foto':'Añadir foto')+btn('go:memories','Mis recuerdos','secondary')+'</div></div></section>';
 }
 async function showPortrait(){
  const target=app.querySelector('[data-portrait-slot]');if(!target||!user||!account)return;
@@ -100,10 +100,15 @@ function onboarding(){
 function gate(){return !user?loginBox():!account?'<div class="card">Comprobando tus registros… '+btn('refresh','Actualizar','secondary')+'</div>':!account.grief_journeys.some(j=>j.active)?onboarding():null}
 function records(rows,fn,empty='Aún no hay registros.'){return rows?.length?'<div class="list record-list">'+rows.map(fn).join('')+'</div>':'<div class="card empty"><span class="empty-icon">'+ico(page==='journal'?'journal':page==='memories'?'memories':'me')+'</span><p>'+e(empty)+'</p><small>Sin prisa. Todo tiene su momento.</small></div>'}
 function rec(title,body,date,extra=''){return '<article class="record"><div class="record-heading"><span class="record-icon">'+ico(page==='journal'?'journal':page==='pray'?'pray':'memories')+'</span><div><time>'+e(asDate(date))+'</time><h3>'+e(title)+'</h3></div></div>'+(body?'<p>'+e(body)+'</p>':'')+extra+'</article>'}
+function portraitForm(){
+ const row=selectPortrait(account?.memories,loved()?.id,user?.id);
+ return heading('Recuerdos',row?'Cambiar foto principal':'Añadir foto principal','Elige una fotografía que quieras conservar como retrato de tu ser querido.')+'<div class="card form portrait-form"><div class="portrait-preview" id="portrait-preview"><span class="feature-icon">'+ico('photo')+'</span><p>Vista previa de la fotografía</p></div><form data-form="portrait"><label for="portrait-file">Seleccionar fotografía</label><input id="portrait-file" name="file" type="file" accept="image/jpeg,image/png,image/webp" required><p class="muted">JPG, PNG o WebP · hasta 15 MB. La nueva fotografía será el retrato principal. Las anteriores permanecerán entre tus recuerdos.</p><div class="row"><button type="submit" class="btn">Guardar foto principal</button>'+btn('cancel-portrait','Cancelar','secondary')+'</div></form></div>';
+}
 function mediaForm(type){const isPhoto=type==='photo';return '<div class="card form"><h2>'+(isPhoto?'Guardar una fotografía':'Guardar una grabación')+'</h2><p>Tu archivo se guardará de manera privada, con comprobación de integridad.</p><form data-form="'+type+'"><label for="title">Título</label><input id="title" name="title" maxlength="140" required><label for="file">'+(isPhoto?'Fotografía (JPG, PNG o WebP; hasta 15 MB)':'Audio M4A (hasta 30 MB)')+'</label><input id="file" name="file" type="file" accept="'+(isPhoto?'image/jpeg,image/png,image/webp':'.m4a,audio/mp4,audio/m4a')+'" required><button type="submit" class="btn">Guardar archivo</button></form></div>'}
 function memories(){
  const start=heading('Recuerdos','El amor deja huellas','Conserva la historia, las fotografías, las palabras y las fechas de quienes amas.');
  const blocked=gate();if(blocked)return start+sectionNote('memories')+blocked;
+ if(sub==='portrait')return portraitForm();
  if(sub==='photo'||sub==='audio')return start+mediaForm(sub);
  if(sub==='new')return start+'<div class="card form"><h2>Un recuerdo escrito</h2><form data-form="memory"><label for="title">Título</label><input id="title" name="title" maxlength="140" required><label for="body">Lo que deseas recordar</label><textarea id="body" name="body" required maxlength="10000"></textarea><button type="submit" class="btn">Guardar recuerdo</button></form></div>';
  if(sub==='letter')return start+'<div class="card form"><h2>Una carta desde el corazón</h2><p>No necesitas enviarla. Es una manera de expresar lo que conservas en tu interior.</p><form data-form="letter"><label for="body">Tu carta</label><textarea id="body" name="body" required maxlength="10000"></textarea><button type="submit" class="btn">Guardar carta</button></form></div>';
@@ -185,6 +190,8 @@ app.addEventListener('click',async ev=>{
  else if(act==='stage')go('journey',arg);
  else if(act==='prayer')go('pray',arg);
  else if(act==='support')go('today','support');
+ else if(act==='edit-portrait'){if(!user||!loved())return;portraitReturn=page==='memories'?'memories':'today';go('memories','portrait')}
+ else if(act==='cancel-portrait')go(portraitReturn);
  else if(act==='memory')go('memories',arg);
  else if(act==='dates')go('memories','dates');
  else if(act==='mass')go('pray','mass');
@@ -194,6 +201,24 @@ app.addEventListener('click',async ev=>{
  else if(act==='log'){if(!user||!account||busy)return;busy=true;try{await insert('prayer_logs',{loved_one_id:loved()?.id??null,prayer_type:arg,offered_at:now()});report('Tu oración ha quedado registrada.','good')}finally{busy=false}}
  else if(act==='lock-journal'){journalKey=null;journalRows=[];go('journal')}
  }catch{report('No pudimos completar la acción. Revisa tu conexión y vuelve a intentarlo.','error')}
+});
+app.addEventListener('change',async ev=>{
+ if(ev.target.id!=='portrait-file')return;
+ const file=ev.target.files?.[0],target=document.querySelector('#portrait-preview');if(!target)return;
+ const generation=epoch;const input=ev.target;
+ target.replaceChildren();const message=document.createElement('p');
+ if(!file){message.textContent='Vista previa de la fotografía';target.append(message);return}
+ try{
+ const ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp'})[file.type];
+ if(!ext)throw Error('Elige una imagen JPG, PNG o WebP.');
+ validateBytes({type:'photo',media_size_bytes:file.size},file.size,{});
+ const bytes=await file.arrayBuffer();validateMediaSignature(ext,bytes);
+ if(!target.isConnected||epoch!==generation||input.files?.[0]!==file)return;
+ const url=URL.createObjectURL(file);mediaURLs.add(url);
+ const img=document.createElement('img');img.src=url;img.alt='Vista previa de la nueva fotografía';await img.decode();
+ if(!target.isConnected||epoch!==generation||input.files?.[0]!==file){URL.revokeObjectURL(url);mediaURLs.delete(url);return}
+ target.replaceChildren(img);
+ }catch{if(target.isConnected&&input.files?.[0]===file){input.value='';message.textContent='No se pudo abrir esta fotografía. Elige una imagen válida de hasta 15 MB.';target.replaceChildren(message)}}
 });
 app.addEventListener('submit',async ev=>{
  const form=ev.target.closest('[data-form]');if(!form)return;ev.preventDefault();if(busy)return;busy=true;const f=new FormData(form);const val=k=>String(f.get(k)??'').trim();form.querySelector('button').disabled=true;
@@ -205,6 +230,7 @@ app.addEventListener('submit',async ev=>{
   const result=await db.auth.signUp({email:val('email'),password:String(f.get('password')??''),options:{emailRedirectTo:AUTH_RETURN}});if(result.error)throw result.error;
   if(result.data.session){try{requireOwner(result.data.user);resetPrivate();user=result.data.user;await loadAccount();go('me');report('Tu cuenta está lista. Completa tu camino.','good')}catch{await db.auth.signOut({scope:'local'});authMode='login';go('me');report('Comprueba tu correo y confirma la cuenta antes de entrar.','good')}}else{authMode='login';go('me');report('Si el correo puede registrarse, recibirás un mensaje de confirmación. Después vuelve a EMAÚS e inicia sesión.','good')}
  }else if(form.dataset.form==='onboarding'){await beginJourney(val('name'),val('relationship'),val('death'));go('today');report('Tu camino ha comenzado.','good')}
+ else if(form.dataset.form==='portrait'){await uploadMemory('photo',PORTRAIT_MEMORY_TITLE,f.get('file'));go(portraitReturn);report('Foto principal guardada y verificada.','good')}
  else if(form.dataset.form==='photo'||form.dataset.form==='audio'){await uploadMemory(form.dataset.form,val('title'),f.get('file'));go('memories');report('Archivo guardado y verificado.','good')}
  else if(form.dataset.form==='checkin'){const j=account?.grief_journeys.find(x=>x.active);if(!j)throw Error('No hay camino');await insert('emotional_checkins',{journey_id:j.id,emotion:val('emotion'),intensity:val('intensity'),note:val('note')||null,context:'spontaneous'});go('today');report('Tu momento quedó guardado.','good')}
  else if(form.dataset.form==='login'){
