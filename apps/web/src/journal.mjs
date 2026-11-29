@@ -1,0 +1,10 @@
+const STORE='emaus.web.journal.v1';
+const enc=new TextEncoder(),dec=new TextDecoder('utf-8',{fatal:true});
+const b64=b=>btoa(Array.from(new Uint8Array(b),n=>String.fromCharCode(n)).join(''));
+const un64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+function envelope(){const raw=localStorage.getItem(STORE);if(!raw)return null;const v=JSON.parse(raw);if(v.version!==1||typeof v.salt!=='string'||typeof v.iv!=='string'||typeof v.ciphertext!=='string')throw Error('Diario incompatible');return v}
+async function derive(secret,salt){const base=await crypto.subtle.importKey('raw',enc.encode(secret),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function decode(key,v){if(!v)return [];const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:un64(v.iv),additionalData:enc.encode(STORE)},key,un64(v.ciphertext));const rows=JSON.parse(dec.decode(plain));if(!Array.isArray(rows)||rows.some(r=>typeof r.body!=='string'||typeof r.date!=='string'))throw Error('Diario incompatible');return rows}
+export async function unlockJournal(secret){if(secret.length<12)throw Error('Frase demasiado corta');const old=envelope(),salt=old?un64(old.salt):crypto.getRandomValues(new Uint8Array(16));const key=await derive(secret,salt);if(old)await decode(key,old);else await saveJournal({key,salt},[]);return {key,salt}}
+export async function readJournal(state){const v=envelope();if(!v||v.salt!==b64(state.salt))throw Error('Diario no disponible');return decode(state.key,v)}
+export async function saveJournal(state,rows){const old=envelope();if(old&&old.salt!==b64(state.salt))throw Error('Diario distinto');const iv=crypto.getRandomValues(new Uint8Array(12));const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:enc.encode(STORE)},state.key,enc.encode(JSON.stringify(rows)));localStorage.setItem(STORE,JSON.stringify({version:1,salt:b64(state.salt),iv:b64(iv),ciphertext:b64(ciphertext)}))}

@@ -1,0 +1,12 @@
+import {build} from 'esbuild';
+import {mkdir,copyFile,cp,readFile,writeFile} from 'node:fs/promises';
+const url=process.env.EMAUS_PUBLIC_SUPABASE_URL||'https://xxcxmzawxsgmcdzzrcsh.supabase.co';
+const key=process.env.EMAUS_PUBLIC_SUPABASE_KEY||'';
+if(url!=='https://xxcxmzawxsgmcdzzrcsh.supabase.co')throw Error('Wrong EMAUS project');
+if(key&&!key.startsWith('sb_publishable_'))throw Error('Only publishable key allowed');
+await mkdir('dist',{recursive:true});
+await cp('public','dist',{recursive:true});
+await copyFile('index.html','dist/index.html');
+await copyFile('src/styles.css','dist/styles.css');
+await build({entryPoints:['src/app.mjs'],bundle:true,format:'esm',target:'es2022',minify:true,outfile:'dist/app.js',define:{__EMAUS_URL__:JSON.stringify(url),__EMAUS_KEY__:JSON.stringify(key)}});
+console.log('EMAUS web built; account access configured:',Boolean(key));

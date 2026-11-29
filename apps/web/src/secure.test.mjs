@@ -1,0 +1,6 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {escapeHtml,ownedMediaPath,validateBytes,requireOwner} from './secure.mjs';
+const uid='550e8400-e29b-41d4-a716-446655440000',id='550e8400-e29b-41d4-a716-446655440001';const row={id,user_id:uid,type:'photo',media_object_path:uid+'/memories/'+id+'/original.jpg',media_size_bytes:100};
+test('escaped content',()=>assert.equal(escapeHtml('<img onerror="x">'),'&lt;img onerror=&quot;x&quot;&gt;'));
+test('private media ownership',()=>{assert.equal(ownedMediaPath(row,uid),true);assert.equal(ownedMediaPath({...row,media_object_path:row.media_object_path+'../'},uid),false);assert.equal(ownedMediaPath({...row,user_id:id},uid),false)});
+test('integrity and size',()=>{assert.equal(validateBytes(row,100,{}),null);assert.throws(()=>validateBytes(row,99,{}));assert.throws(()=>validateBytes(row,100,{emausSha256:'bad'}));});
+test('verified email only',()=>{assert.throws(()=>requireOwner({id:uid,is_anonymous:true}));assert.throws(()=>requireOwner({id:uid}));assert.equal(requireOwner({id:uid,email_confirmed_at:'yes'}),uid)});

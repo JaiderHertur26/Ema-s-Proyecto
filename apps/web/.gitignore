@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.vercel/
+web-desktop.png
+web-mobile.png
+.env*
