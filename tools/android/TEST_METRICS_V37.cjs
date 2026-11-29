@@ -1,0 +1,9 @@
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const root='D:/EMAUS_NATIVE_BUILD/INTEGRACION_V29/apps/mobile';
+const ts=require(root+'/node_modules/typescript');const m={exports:{}},store=new Map(),calls=[];
+let n=0,fail=false;
+const req=name=>name==='expo-secure-store'?{getItemAsync:async k=>store.get(k)??null,setItemAsync:async(k,v)=>store.set(k,v)}:name==='expo-crypto'?{randomUUID:()=>String(++n)}:name==='@/config/supabase'?{supabaseConfig:{isConfigured:true,url:'https://xxcxmzawxsgmcdzzrcsh.supabase.co',publishableKey:'public-test'}}:require(name);
+const src=ts.transpileModule(fs.readFileSync(root+'/src/services/metrics/usage.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+global.fetch=async(url,o)=>{calls.push(JSON.parse(o.body));assert.equal(o.headers.Authorization,undefined);return {ok:!fail}};
+new Function('require','module','exports',src)(req,m,m.exports);
+(async()=>{const u=m.exports;await u.initializeMetrics();await u.recordMetric('visit');assert.equal(calls.length,0);await u.changeMetrics(true);await u.recordMetric('visit');await u.recordMetric('visit');assert.equal(calls.length,1);assert.deepEqual(Object.keys(calls[0]).sort(),['p_metric','p_nonce','p_platform']);assert.equal(calls[0].p_platform,'android');fail=true;await u.recordMetric('pray');fail=false;await u.recordMetric('pray');assert.equal(calls[1].p_nonce,calls[2].p_nonce);await u.recordMetric('pray');assert.equal(calls.length,3);await u.changeMetrics(false);await u.recordMetric('journal');assert.equal(calls.length,3);assert.equal(u.routeMetric('/memories/journal'),'journal');assert.equal(u.routeMetric('/formation'),'formation');assert.equal(u.routeMetric('/prayer/rosary'),'pray');assert.equal(u.routeMetric('/restore'),null);console.log('ANDROID_CONSENT_DAILY_DEDUP_RETRY_PRIVACY_AND_ROUTES=PASS')})().catch(e=>{console.error(e);process.exitCode=1});
