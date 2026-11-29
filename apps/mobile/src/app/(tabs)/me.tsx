@@ -77,7 +77,7 @@ const identityCopy: Record<
 };
 
 function formatSyncDate(value: string | null) {
-  if (!value) return null;
+  if (!value || !Number.isFinite(Date.parse(value))) return null;
 
   return new Intl.DateTimeFormat('es-CO', {
     dateStyle: 'medium',
@@ -91,25 +91,33 @@ export default function MeScreen() {
   const sync = useSyncStatus();
 
   const cloud = identityCopy[status];
+  const hasCloudIdentity = status === 'anonymous' || status === 'permanent';
   const lastSuccess = formatSyncDate(sync.state.lastSuccessAt);
+  const backupConfirmed = sync.isEnabled && hasCloudIdentity && !!lastSuccess && !sync.state.lastError && sync.state.pendingCount === 0 && sync.unresolvedConflicts === 0;
 
   const syncTitle = !sync.isEnabled
-    ? 'Respaldo aún no activado'
-    : sync.isSyncing
-      ? 'Sincronizando…'
-      : sync.unresolvedConflicts > 0
-        ? 'Recuerdos por revisar'
-        : sync.state.lastError
-        ? 'Sincronización pendiente'
-        : sync.state.pendingCount > 0
-          ? 'Cambios pendientes de respaldar'
-          : lastSuccess
-            ? 'Registros sincronizados'
-            : 'Preparando respaldo seguro';
+    ? 'Respaldo a\u00fan no activado'
+    : !isReady
+      ? 'Comprobando conexi\u00f3n'
+      : !hasCloudIdentity
+        ? 'Respaldo sin conexi\u00f3n'
+        : sync.isSyncing
+          ? 'Sincronizando...'
+          : sync.unresolvedConflicts > 0
+            ? 'Recuerdos por revisar'
+            : sync.state.lastError
+              ? 'Sincronizaci\u00f3n pendiente'
+              : sync.state.pendingCount > 0
+                ? 'Cambios pendientes de respaldar'
+                : lastSuccess
+                  ? 'Registros sincronizados'
+                  : 'Preparando respaldo seguro';
 
   const syncText = !sync.isEnabled
     ? 'Tus datos siguen solamente en este dispositivo hasta que el respaldo seguro esté disponible.'
-    : sync.unresolvedConflicts > 0
+    : !hasCloudIdentity
+      ? 'Los cambios siguen guardados en este dispositivo. No se ha confirmado una copia en la nube. Comprueba la conexión y conserva una copia mediante la exportación de recuerdos.'
+      : sync.unresolvedConflicts > 0
       ? 'Hay ' + sync.unresolvedConflicts + ' diferencia(s) entre este teléfono y la nube. Se conservaron ambas versiones. El respaldo no puede considerarse completo hasta revisarlas.'
       : sync.state.lastError
         ? 'Tus datos locales siguen seguros. EMAÚS volverá a intentarlo sin borrar nada.'
@@ -177,7 +185,9 @@ export default function MeScreen() {
               </Text>
               <Text style={styles.statusText}>
                 {isReady
-                  ? cloud.text
+                  ? status === 'local_only'
+                    ? 'Tus datos siguen en este dispositivo. No se pudo establecer una identidad segura en la nube. Puedes volver a comprobar la conexión sin borrar tus recuerdos.'
+                    : cloud.text
                   : 'Tus datos locales siguen disponibles mientras verificamos la identidad segura.'}
               </Text>
 
@@ -194,14 +204,16 @@ export default function MeScreen() {
 
           <View style={styles.syncCard}>
             <View style={styles.syncTop}>
-              <View style={styles.syncBadge}>
-                <Ionicons color={sync.unresolvedConflicts > 0 ? colors.navy : colors.hope} name={sync.unresolvedConflicts > 0 ? 'alert-circle-outline' : 'cloud-done-outline'} size={16} />
-                <Text style={styles.syncBadgeText}>
+              <View style={[styles.syncBadge, !backupConfirmed && styles.syncBadgePending]}>
+                <Ionicons color={backupConfirmed ? colors.hope : colors.navy} name={backupConfirmed ? 'cloud-done-outline' : 'cloud-offline-outline'} size={16} />
+                <Text style={[styles.syncBadgeText, !backupConfirmed && styles.syncBadgeTextPending]}>
                   {sync.unresolvedConflicts > 0
                     ? sync.unresolvedConflicts + ' diferencia(s)'
                     : sync.state.pendingCount > 0
                       ? sync.state.pendingCount + ' pendiente(s)'
-                      : 'Sin pendientes'}
+                      : !backupConfirmed
+                        ? 'Sin respaldo confirmado'
+                        : 'Sin pendientes'}
                 </Text>
               </View>
               <Text style={styles.syncEyebrow}>SINCRONIZACIÓN DE DATOS</Text>
@@ -250,7 +262,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.cream,
   },
   content: {
-    paddingBottom: 48,
+    paddingBottom: 28,
   },
   hero: {
     minHeight: 238,
@@ -294,6 +306,7 @@ const styles = StyleSheet.create({
   },
   row: {
     minHeight: 76,
+    paddingVertical: 10,
     borderRadius: 15,
     backgroundColor: colors.creamElevated,
     borderWidth: 1,
@@ -319,8 +332,8 @@ const styles = StyleSheet.create({
   rowTitle: {
     color: colors.navyDeep,
     fontFamily: fonts.bodyBold,
-    fontSize: 12,
-    lineHeight: 15,
+    fontSize: 14,
+    lineHeight: 19,
   },
   rowSubtitle: {
     color: colors.inkSoft,
@@ -398,11 +411,13 @@ const styles = StyleSheet.create({
   },
   syncTop: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    alignItems: 'flex-start',
     gap: 8,
   },
   syncBadge: {
+    maxWidth: '100%',
+    flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
@@ -411,12 +426,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 5,
   },
+  syncBadgePending: {
+    backgroundColor: colors.creamElevated,
+  },
+  syncBadgeTextPending: {
+    color: colors.navy,
+  },
   syncBadgeText: {
+    flexShrink: 1,
     color: colors.hope,
     fontFamily: fonts.bodyBold,
     fontSize: 13,
   },
   syncEyebrow: {
+    flexShrink: 1,
+    maxWidth: '100%',
     color: colors.navy,
     fontFamily: fonts.bodyBold,
     fontSize: 12,
