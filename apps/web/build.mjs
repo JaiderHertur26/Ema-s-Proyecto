@@ -9,4 +9,8 @@ await cp('public','dist',{recursive:true});
 await copyFile('index.html','dist/index.html');
 await copyFile('src/styles.css','dist/styles.css');
 await build({entryPoints:['src/app.mjs'],bundle:true,format:'esm',target:'es2022',minify:true,outfile:'dist/app.js',define:{__EMAUS_URL__:JSON.stringify(url),__EMAUS_KEY__:JSON.stringify(key)}});
+await mkdir('dist/administracion',{recursive:true});
+await copyFile('src/admin.html','dist/administracion/index.html');
+await copyFile('src/admin.css','dist/admin.css');
+for(const entry of ['admin','download-metrics'])await build({entryPoints:['src/'+entry+'.mjs'],bundle:true,format:'esm',target:'es2022',minify:true,outfile:'dist/'+entry+'.js',define:{__EMAUS_URL__:JSON.stringify(url),__EMAUS_KEY__:JSON.stringify(key)}});
 console.log('EMAUS web built; account access configured:',Boolean(key));
