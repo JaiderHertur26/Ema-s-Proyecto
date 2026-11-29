@@ -41,7 +41,7 @@ export default function ProtectAccountScreen() {
     let alive = true;
     readAccountProtection(db)
       .then((result) => { if (alive) { setAccount(result); if (result.email) setEmail(result.email); } })
-      .catch((e) => { if (alive) setError(e instanceof Error ? e.message : 'No se pudo consultar la cuenta.'); });
+      .catch(() => { if (alive) setError('No pudimos consultar tu cuenta. Intenta nuevamente cuando tengas conexi\u00f3n.'); });
     return () => { alive = false; };
   }, [db]);
 
@@ -51,7 +51,7 @@ export default function ProtectAccountScreen() {
     setError(null);
     setSuccess(null);
     try { await action(); }
-    catch (e) { setError(e instanceof Error ? e.message : 'No se pudo completar la operación.'); }
+    catch { setError('No pudimos completar la solicitud. Revisa tus datos y la conexi\u00f3n e intenta nuevamente.'); }
     finally { setWorking(false); }
   }
 
@@ -172,10 +172,6 @@ export default function ProtectAccountScreen() {
         </View>
         {error ? <Text accessibilityRole="alert" style={s.error}>{error}</Text> : null}
         {success ? <Text accessibilityRole="text" style={s.success}>{success}</Text> : null}
-        <Text style={s.disclaimer}>
-          Nunca cierres sesión ni borres la aplicación para probar la recuperación de tus recuerdos.
-          La restauración se verificará con perfiles de ensayo separados.
-        </Text>
       </ScrollView>
     </SafeAreaView>
   );

@@ -8,7 +8,6 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { brandAssets } from '@/design/brand-assets';
 import { colors, fonts, radius, shadows } from '@/design/tokens';
 import { useAuthIdentity } from '@/services/auth/auth-provider';
-import type { CloudIdentityStatus } from '@/services/auth/auth-service';
 import { useSyncStatus } from '@/services/sync/sync-provider';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
@@ -45,89 +44,27 @@ const rows: {
   { section: 'about', icon: 'information-circle-outline', title: 'Acerca de EMAÚS', subtitle: 'Nuestra misión' },
 ];
 
-const identityCopy: Record<
-  CloudIdentityStatus,
-  { title: string; text: string; icon: IoniconName }
-> = {
-  local_only: {
-    title: 'Guardado en este dispositivo',
-    text: 'Puedes usar EMAÚS sin crear una cuenta. La conexión segura con la nube todavía no está activa.',
-    icon: 'phone-portrait-outline',
-  },
-  anonymous: {
-    title: 'Identidad privada preparada',
-    text: 'Tus datos pueden sincronizarse con una identidad anónima. Esta identidad no es recuperable por correo: si pierdes la sesión o el dispositivo, la copia en nube podría quedar inaccesible.',
-    icon: 'shield-checkmark-outline',
-  },
-  permanent: {
-    title: 'Cuenta vinculada',
-    text: 'Puedes proteger esta identidad con correo confirmado y contraseña. La recuperación completa de fotografías y audios se comprueba por separado.',
-    icon: 'checkmark-circle-outline',
-  },
-  recovery_required: {
-    title: 'Tus datos locales están protegidos',
-    text: 'La sesión de nube no está disponible. EMAÚS no creará otra identidad automáticamente ni tocará tus datos locales.',
-    icon: 'shield-outline',
-  },
-  identity_conflict: {
-    title: 'Protección de identidad activada',
-    text: 'Se detectó una identidad distinta y EMAÚS no la vinculó automáticamente a este perfil.',
-    icon: 'warning-outline',
-  },
-};
-
-function formatSyncDate(value: string | null) {
-  if (!value || !Number.isFinite(Date.parse(value))) return null;
-
-  return new Intl.DateTimeFormat('es-CO', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(new Date(value));
-}
-
 export default function MeScreen() {
   const insets = useSafeAreaInsets();
   const { status, isReady, refreshCloudIdentity } = useAuthIdentity();
   const sync = useSyncStatus();
 
-  const cloud = identityCopy[status];
-  const hasCloudIdentity = status === 'anonymous' || status === 'permanent';
-  const lastSuccess = formatSyncDate(sync.state.lastSuccessAt);
-  const backupConfirmed = sync.isEnabled && hasCloudIdentity && !!lastSuccess && !sync.state.lastError && sync.state.pendingCount === 0 && sync.unresolvedConflicts === 0;
-
-  const syncTitle = !sync.isEnabled
-    ? 'Respaldo a\u00fan no activado'
-    : !isReady
-      ? 'Comprobando conexi\u00f3n'
-      : !hasCloudIdentity
-        ? 'Respaldo sin conexi\u00f3n'
-        : sync.isSyncing
-          ? 'Sincronizando...'
-          : sync.unresolvedConflicts > 0
-            ? 'Recuerdos por revisar'
-            : sync.state.lastError
-              ? 'Sincronizaci\u00f3n pendiente'
-              : sync.state.pendingCount > 0
-                ? 'Cambios pendientes de respaldar'
-                : lastSuccess
-                  ? 'Registros sincronizados'
-                  : 'Preparando respaldo seguro';
-
-  const syncText = !sync.isEnabled
-    ? 'Tus datos siguen solamente en este dispositivo hasta que el respaldo seguro esté disponible.'
-    : !hasCloudIdentity
-      ? 'Los cambios siguen guardados en este dispositivo. No se ha confirmado una copia en la nube. Comprueba la conexión y conserva una copia mediante la exportación de recuerdos.'
-      : sync.unresolvedConflicts > 0
-      ? 'Hay ' + sync.unresolvedConflicts + ' diferencia(s) entre este teléfono y la nube. Se conservaron ambas versiones. El respaldo no puede considerarse completo hasta revisarlas.'
-      : sync.state.lastError
-        ? 'Tus datos locales siguen seguros. EMAÚS volverá a intentarlo sin borrar nada.'
-      : sync.state.pendingCount > 0
-        ? 'Hay ' + sync.state.pendingCount + ' cambio(s) locales pendientes. ' +
-          (lastSuccess ? 'Último respaldo confirmado: ' + lastSuccess + '.' : 'Todavía no se ha confirmado un respaldo completo.')
-        : lastSuccess
-          ? 'Última sincronización de registros: ' + lastSuccess + '. No hay cambios pendientes. La recuperación de fotografías y audios aún requiere una verificación independiente.'
-          : 'Preparando la primera sincronización segura.';
-
+  const linked = status === 'anonymous' || status === 'permanent';
+  const confirmed = isReady && linked && sync.isEnabled && !!sync.state.lastSuccessAt &&
+    !sync.state.lastError && sync.state.pendingCount === 0 && sync.unresolvedConflicts === 0;
+  const needsReview = sync.unresolvedConflicts > 0;
+  const title = needsReview ? 'Recuerdos por revisar'
+    : sync.isSyncing ? 'Guardando tus recuerdos'
+    : confirmed ? 'Tus registros est\u00e1n al d\u00eda'
+    : !isReady ? 'Comprobando tu respaldo'
+    : 'Tus recuerdos est\u00e1n en este dispositivo';
+  const detail = needsReview
+    ? 'Conservamos ambas versiones. Puedes elegir con calma.'
+    : confirmed
+      ? 'Tus registros est\u00e1n sincronizados. El diario privado permanece en el tel\u00e9fono.'
+      : sync.isSyncing
+        ? 'Puedes seguir usando EMA\u00daS mientras tanto.'
+        : 'Todav\u00eda no hemos confirmado una copia completa en la nube.';
   return (
     <SafeAreaView style={styles.safeArea} edges={['left', 'right']}>
       <StatusBar style="dark" />
@@ -171,82 +108,21 @@ export default function MeScreen() {
             ))}
           </View>
 
-          <Text style={styles.sectionTitle}>Estado de tus datos</Text>
-
-          <View style={styles.identityCard}>
-            <View style={styles.statusIcon}>
-              <Ionicons color={colors.navy} name={isReady ? cloud.icon : 'hourglass-outline'} size={20} />
-            </View>
-
-            <View style={styles.statusCopy}>
-              <Text style={styles.statusEyebrow}>CUENTA Y RESPALDO</Text>
-              <Text style={styles.statusTitle}>
-                {isReady ? cloud.title : 'Preparando tu privacidad…'}
-              </Text>
-              <Text style={styles.statusText}>
-                {isReady
-                  ? status === 'local_only'
-                    ? 'Tus datos siguen en este dispositivo. No se pudo establecer una identidad segura en la nube. Puedes volver a comprobar la conexión sin borrar tus recuerdos.'
-                    : cloud.text
-                  : 'Tus datos locales siguen disponibles mientras verificamos la identidad segura.'}
-              </Text>
-
-              {(status === 'local_only' || status === 'recovery_required') && isReady && (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => refreshCloudIdentity()}
-                  style={({ pressed }) => [styles.textButton, pressed && styles.pressed]}>
-                  <Text style={styles.textButtonText}>Volver a comprobar</Text>
-                </Pressable>
-              )}
-            </View>
-          </View>
-
           <View style={styles.syncCard}>
             <View style={styles.syncTop}>
-              <View style={[styles.syncBadge, !backupConfirmed && styles.syncBadgePending]}>
-                <Ionicons color={backupConfirmed ? colors.hope : colors.navy} name={backupConfirmed ? 'cloud-done-outline' : 'cloud-offline-outline'} size={16} />
-                <Text style={[styles.syncBadgeText, !backupConfirmed && styles.syncBadgeTextPending]}>
-                  {sync.unresolvedConflicts > 0
-                    ? sync.unresolvedConflicts + ' diferencia(s)'
-                    : sync.state.pendingCount > 0
-                      ? sync.state.pendingCount + ' pendiente(s)'
-                      : !backupConfirmed
-                        ? 'Sin respaldo confirmado'
-                        : 'Sin pendientes'}
-                </Text>
-              </View>
-              <Text style={styles.syncEyebrow}>SINCRONIZACIÓN DE DATOS</Text>
+              <Ionicons name={confirmed ? 'cloud-done-outline' : 'shield-checkmark-outline'} size={24} color={confirmed ? colors.hope : colors.navy} />
+              <Text style={styles.syncTitle}>Cuidado de tus recuerdos</Text>
             </View>
-
-            <Text style={styles.syncTitle}>{syncTitle}</Text>
-            <Text style={styles.syncText}>{syncText}</Text>
-
-            {sync.unresolvedConflicts > 0 && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Revisar diferencias entre recuerdos de este teléfono y la nube"
-                onPress={() => router.push('/settings/conflicts' as Href)}
-                style={({ pressed }) => [styles.syncButton, pressed && styles.pressed]}>
-                <Ionicons color={colors.white} name="git-compare-outline" size={17} />
-                <Text style={styles.syncButtonText}>Comparar y elegir versión</Text>
+            <Text style={styles.statusTitle}>{title}</Text>
+            <Text style={styles.syncText}>{detail}</Text>
+            {needsReview && (
+              <Pressable accessibilityRole="button" onPress={() => router.push('/settings/conflicts' as Href)} style={styles.syncButton}>
+                <Text style={styles.syncButtonText}>Revisar recuerdos</Text>
               </Pressable>
             )}
-
-            {sync.isEnabled && (status === 'anonymous' || status === 'permanent') && (
-              <Pressable
-                accessibilityRole="button"
-                disabled={sync.isSyncing}
-                onPress={() => sync.syncNow()}
-                style={({ pressed }) => [
-                  styles.syncButton,
-                  pressed && styles.pressed,
-                  sync.isSyncing && styles.syncButtonDisabled,
-                ]}>
-                <Ionicons color={colors.white} name="sync-outline" size={16} />
-                <Text style={styles.syncButtonText}>
-                  {sync.isSyncing ? 'Sincronizando…' : 'Sincronizar ahora'}
-                </Text>
+            {!confirmed && !needsReview && !sync.isSyncing && isReady && sync.isEnabled && (
+              <Pressable accessibilityRole="button" onPress={() => linked ? void sync.syncNow().catch(() => undefined) : void refreshCloudIdentity()} style={styles.syncButton}>
+                <Text style={styles.syncButtonText}>Comprobar respaldo</Text>
               </Pressable>
             )}
           </View>

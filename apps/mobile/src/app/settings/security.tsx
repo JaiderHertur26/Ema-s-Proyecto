@@ -121,53 +121,9 @@ export default function SecuritySettingsScreen() {
         )}
 
         <View style={styles.infoCard}>
-          <Text style={styles.infoEyebrow}>PROTECCIONES ACTIVAS DE EMAÚS</Text>
-
-          <View style={styles.infoRow}>
-            <Text style={styles.check}>✓</Text>
-            <View style={styles.infoCopy}>
-              <Text style={styles.infoTitle}>Base local cifrada</Text>
-              <Text style={styles.infoText}>
-                SQLite usa SQLCipher con una clave aleatoria guardada en SecureStore
-                y vinculada a este dispositivo.
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.infoRow}>
-            <Text style={styles.check}>✓</Text>
-            <View style={styles.infoCopy}>
-              <Text style={styles.infoTitle}>Sesión protegida</Text>
-              <Text style={styles.infoText}>
-                La sesión de Supabase se guarda en SecureStore; EMAÚS no almacena
-                contraseñas biométricas.
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.infoRow}>
-            <Text style={styles.check}>✓</Text>
-            <View style={styles.infoCopy}>
-              <Text style={styles.infoTitle}>Nube aislada por usuario</Text>
-              <Text style={styles.infoText}>
-                Base de datos y fotografías usan RLS. Un usuario no puede leer,
-                modificar ni enlazar datos pertenecientes a otro.
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.infoRow}>
-            <Text style={styles.check}>✓</Text>
-            <View style={styles.infoCopy}>
-              <Text style={styles.infoTitle}>Fotografías privadas</Text>
-              <Text style={styles.infoText}>
-                No existen URLs públicas permanentes para tus fotografías guardadas
-                en EMAÚS.
-              </Text>
-            </View>
-          </View>
+          <Text style={styles.infoTitle}>Tu privacidad importa</Text>
+          <Text style={styles.infoText}>Tus recuerdos se guardan de forma protegida. Solo tú decides si activas el bloqueo del dispositivo o compartes una copia.</Text>
         </View>
-
         <View style={styles.card}>
           <Pressable
             accessibilityRole="link"

@@ -188,7 +188,7 @@ export default function PersonalSectionScreen(){
    {section==='export' && <View style={styles.card}>
     <Ionicons name="shield-checkmark-outline" size={36} color={colors.navy}/>
     <Text style={styles.heading}>Tu historia te pertenece</Text>
-    <Text style={styles.intro}>Exportaremos los datos de tu recorrido, oraciones, recuerdos escritos, contactos y fechas registrados en la base local. Las fotografías y audios almacenados como archivos separados no se incluyen como archivos binarios en este JSON.</Text>
+    <Text style={styles.intro}>Exportaremos los datos de tu recorrido, oraciones, recuerdos escritos, contactos y fechas registrados en la base local. Esta copia no incluye las fotografías, los audios ni el diario privado.</Text>
     <Text style={styles.warning}>Importante: la copia resultante NO está cifrada. Solo compártela o guárdala en un destino privado que controles.</Text>
     <PrimaryButton label="Elegir dónde guardar la copia" disabled={busy} onPress={()=>
       Alert.alert('Copia privada','Este archivo contiene información personal sin cifrar. ¿Quieres continuar?',[
@@ -200,7 +200,7 @@ export default function PersonalSectionScreen(){
     <Text style={styles.heading}>¿Cómo funciona EMAÚS?</Text>
     <Text style={styles.intro}>EMAÚS acompaña el duelo con oración, memoria y pequeños pasos. No exige un calendario para sanar ni mide tu avance con puntuaciones.</Text>
     <Text style={styles.label}>¿Puedo utilizarlo sin conexión?</Text>
-    <Text style={styles.intro}>Sí. Los registros se guardan primero en el dispositivo. El respaldo en Supabase requiere conexión y una identidad válida.</Text>
+    <Text style={styles.intro}>Sí. Los registros se guardan primero en el dispositivo. Para guardar una copia en la nube necesitas conexión y una cuenta disponible.</Text>
     <Text style={styles.label}>¿Cómo protejo mis recuerdos?</Text>
     <Text style={styles.intro}>En Para mí → Privacidad y seguridad puedes activar bloqueo biométrico y protección de capturas.</Text>
     <Text style={styles.label}>¿Qué hago si estoy en peligro?</Text>
