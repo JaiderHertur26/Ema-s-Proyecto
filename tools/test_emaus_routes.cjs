@@ -21,8 +21,8 @@ for(const f of files){
     if(!routes.has(cleaned))missing.push(path.relative(root,f)+' -> '+target);
   }
 }
-assert.equal(files.filter(x=>!path.basename(x).startsWith('_')).length,41,'Unexpected number of screens/routes');
-assert(routes.has('/guidance')); assert(routes.has('/memories/journal'));
+assert.equal(files.filter(x=>!path.basename(x).startsWith('_')).length,42,'Unexpected number of screens/routes');
+assert(routes.has('/formation')); assert(routes.has('/guidance')); assert(routes.has('/memories/journal'));
 if(missing.length){console.error('ROUTES_MISSING:\n'+missing.join('\n'));process.exitCode=1;}
 else {
   console.log('ROUTE_FILES='+routes.size);
