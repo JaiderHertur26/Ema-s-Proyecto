@@ -1,3 +1,4 @@
+import { SectionFormation } from '@/components/emaus/formation';
 import { useEffect, useRef, useState } from 'react';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -66,6 +67,8 @@ export default function JournalScreen() {
     <PrimaryButton label={editing===null?'Guardar entrada':'Guardar cambios'} disabled={!owner||busy||!body.trim()} onPress={save}/>
     {editing!==null&&<PrimaryButton label="Cancelar edición" disabled={busy} onPress={()=>{setEditing(null);setBody('');}}/>}
     {entries.map(e=><View key={e.id} style={s.card}><Text style={s.body}>{new Date(e.created_at).toLocaleDateString('es-CO')}</Text><Text style={s.body}>{e.body}</Text><Pressable disabled={busy} accessibilityRole="button" style={s.action} onPress={()=>{setEditing(e.id);setBody(e.body);scroll.current?.scrollTo({y:0,animated:true});}}><Text style={s.body}>Editar</Text></Pressable><Pressable disabled={busy} accessibilityRole="button" style={s.action} onPress={()=>remove(e.id)}><Text style={s.body}>Eliminar</Text></Pressable></View>)}
-  </ScrollView></SafeAreaView>;
+
+<SectionFormation section="journal" />
+</ScrollView></SafeAreaView>;
 }
 const s=StyleSheet.create({safe:{flex:1,backgroundColor:colors.cream},content:{padding:spacing.lg,gap:spacing.md},title:{fontSize:typeScale.title,fontFamily:fonts.display,color:colors.navyDeep},body:{fontFamily:fonts.body,fontSize:typeScale.body,lineHeight:26,color:colors.ink},action:{minHeight:48,justifyContent:'center'},card:{padding:spacing.md,borderRadius:radius.lg,backgroundColor:colors.creamElevated,gap:spacing.sm},input:{minHeight:180,padding:spacing.md,borderRadius:radius.lg,borderWidth:1,borderColor:colors.line,backgroundColor:colors.creamElevated,color:colors.ink,fontFamily:fonts.body,fontSize:typeScale.body}});

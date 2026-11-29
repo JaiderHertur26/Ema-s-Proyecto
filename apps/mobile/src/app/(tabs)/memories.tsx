@@ -1,3 +1,4 @@
+import { SectionFormation } from '@/components/emaus/formation';
 import type { ComponentProps } from 'react';
 import { useCallback, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
@@ -237,7 +238,9 @@ export default function MemoriesScreen() {
             </Text>
           </View>
         </View>
-      </ScrollView>
+
+<SectionFormation section="memories" />
+</ScrollView>
     </SafeAreaView>
   );
 }

@@ -1,3 +1,4 @@
+import { FormationEntry } from '@/components/emaus/formation';
 import type { ComponentProps } from 'react';
 import { useEffect, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
@@ -149,7 +150,9 @@ export default function PrayScreen() {
             </Text>
           </View>
         </View>
-      </ScrollView>
+
+<FormationEntry />
+</ScrollView>
     </SafeAreaView>
   );
 }

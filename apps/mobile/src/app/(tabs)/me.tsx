@@ -1,3 +1,4 @@
+import { SectionFormation } from '@/components/emaus/formation';
 import { useState, type ComponentProps } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { router, type Href } from 'expo-router';
@@ -143,7 +144,9 @@ export default function MeScreen() {
             )}
           </View>
         </View>
-      </ScrollView>
+
+<SectionFormation section="me" />
+</ScrollView>
     </SafeAreaView>
   );
 }

@@ -1,3 +1,4 @@
+import { SectionFormation } from '@/components/emaus/formation';
 import { EditorialHero } from '@/components/emaus/editorial-hero';
 import { useCallback, useEffect, useState } from 'react';
 import * as Crypto from 'expo-crypto';
@@ -115,7 +116,9 @@ export default function MassScreen() {
               </View>
             </View>
           )}
-      </ScrollView>
+
+<SectionFormation section="mass" />
+</ScrollView>
     </SafeAreaView>
   );
 }

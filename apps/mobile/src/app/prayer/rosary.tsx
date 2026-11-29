@@ -1,3 +1,5 @@
+import { MeditationCard } from '@/components/emaus/formation';
+import {mysteries} from '@/content/formation/theology';
 import { EditorialHero } from '@/components/emaus/editorial-hero';
 import { useEffect, useMemo, useState } from 'react';
 import { router } from 'expo-router';
@@ -131,6 +133,7 @@ export default function RosaryScreen() {
           <View style={styles.card}>
             <Text style={styles.label}>MISTERIO {decade + 1} DE 5</Text>
             <Text style={styles.cardTitle}>{sets[set][decade]}</Text>
+            <MeditationCard reference={mysteries[set][decade][0]} body={mysteries[set][decade][1]} />
             <View style={styles.counter}>
               {Array.from({length: 10}).map((_, i) =>
                 <View key={i} style={[styles.bead, bead > i && styles.beadDone]} />

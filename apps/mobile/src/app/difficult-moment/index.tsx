@@ -1,3 +1,4 @@
+import { SectionFormation } from '@/components/emaus/formation';
 import type { ComponentProps } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -105,7 +106,9 @@ export default function DifficultMomentScreen() {
             </Text>
           </View>
         </View>
-      </ScrollView>
+
+<SectionFormation section="support" />
+</ScrollView>
     </SafeAreaView>
   );
 }

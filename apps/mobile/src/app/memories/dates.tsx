@@ -1,3 +1,4 @@
+import { SectionFormation } from '@/components/emaus/formation';
 import { EditorialHero } from '@/components/emaus/editorial-hero';
 import { useCallback, useEffect, useState } from 'react';
 import * as Crypto from 'expo-crypto';
@@ -140,7 +141,9 @@ export default function ImportantDatesScreen(){
        <Ionicons name="trash-outline" color={colors.danger} size={20}/>
       </Pressable>
      </View>)}
-  </ScrollView>
+
+<SectionFormation section="dates" />
+</ScrollView>
  </SafeAreaView>;
 }
 const styles=StyleSheet.create({

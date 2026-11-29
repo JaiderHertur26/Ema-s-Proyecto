@@ -1,3 +1,5 @@
+import { MeditationCard } from '@/components/emaus/formation';
+import {novenaLessons} from '@/content/formation/theology';
 import { EditorialHero } from '@/components/emaus/editorial-hero';
 import { useCallback, useEffect, useState } from 'react';
 import { router } from 'expo-router';
@@ -109,6 +111,7 @@ export default function NovenaScreen() {
             <>
               <Text style={styles.eyebrow}>DÍA {day} DE 9</Text>
               <Text style={styles.heading}>{dayIntention[count]}</Text>
+              <MeditationCard reference={novenaLessons[count][0]} body={novenaLessons[count][1]} />
               <Text style={styles.prayer}>
                 En el nombre del Padre, y del Hijo, y del Espíritu Santo. Amén.
               </Text>

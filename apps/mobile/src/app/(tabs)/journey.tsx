@@ -1,3 +1,4 @@
+import { FormationEntry } from '@/components/emaus/formation';
 import type { ComponentProps } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
@@ -192,7 +193,9 @@ export default function JourneyScreen() {
               </Text>
             </View>
           </View>
-        </ScrollView>
+
+<FormationEntry />
+</ScrollView>
       </SafeAreaView>
     </ImageBackground>
   );

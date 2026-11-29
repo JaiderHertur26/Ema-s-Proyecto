@@ -1,3 +1,5 @@
+import { FormationLesson } from '@/components/emaus/formation';
+import {stageLessons} from '@/content/formation/theology';
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -102,6 +104,7 @@ export default function JourneyStageScreen() {
           <Text style={styles.prayer}>{content.prayer}</Text>
         </View>
 
+        <FormationLesson lesson={stageLessons[stageId]} />
         <View style={styles.actions}>
           <Pressable
             accessibilityRole="button"

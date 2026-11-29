@@ -1,3 +1,4 @@
+import { DailyFormation } from '@/components/emaus/formation';
 import type { ComponentProps, ReactNode } from 'react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
@@ -321,6 +322,7 @@ export default function TodayScreen() {
         </ImageBackground>
 
         <View style={styles.body}>
+          <DailyFormation />
           <View style={styles.heartSection}>
             <Text style={styles.sectionTitle}>¿Cómo está tu corazón hoy?</Text>
 
