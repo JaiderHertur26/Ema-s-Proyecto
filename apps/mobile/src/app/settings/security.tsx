@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { UsageConsent } from '@/services/metrics/usage-ui';
 import { useState } from 'react';
 import { router } from 'expo-router';
 import {
@@ -113,6 +114,8 @@ export default function SecuritySettingsScreen() {
             />
           </View>
         </View>
+
+        <UsageConsent />
 
         {message && (
           <View style={styles.messageCard}>

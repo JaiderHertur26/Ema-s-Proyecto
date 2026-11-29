@@ -1,3 +1,4 @@
+import { UsageConsent } from '@/services/metrics/usage-ui';
 import { SectionFormation } from '@/components/emaus/formation';
 import { useState, type ComponentProps } from 'react';
 import { Ionicons } from '@expo/vector-icons';
@@ -145,6 +146,7 @@ export default function MeScreen() {
           </View>
         </View>
 
+<UsageConsent />
 <SectionFormation section="me" />
 </ScrollView>
     </SafeAreaView>

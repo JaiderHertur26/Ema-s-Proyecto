@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { UsageTracker } from '@/services/metrics/usage-ui';
 import {
   CormorantGaramond_500Medium,
   CormorantGaramond_600SemiBold,
@@ -60,6 +61,7 @@ export default function RootLayout() {
             <SyncProvider>
               <AppSecurityGate>
                 <StatusBar style="dark" />
+                <UsageTracker />
                 <Stack
                   screenOptions={{
                     headerShown: false,
