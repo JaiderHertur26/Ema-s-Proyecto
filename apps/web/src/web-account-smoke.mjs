@@ -30,6 +30,7 @@ try{
    const table=path.split('/').pop();assert.ok(tables[table],table);
    if(method==='GET'){assert.equal(u.searchParams.get('user_id'),'eq.'+uid);return json(tables[table])}
    if(method==='POST'){const row=JSON.parse(req.postData());assert.equal(row.user_id,uid);tables[table].push(row);return route.fulfill({status:201,headers})}
+   if(method==='PATCH'){assert.equal(u.searchParams.get('user_id'),'eq.'+uid);const row=tables[table].find(r=>'eq.'+r.id===u.searchParams.get('id'));assert.ok(row);Object.assign(row,JSON.parse(req.postData()));return json({id:row.id})}
   }
   if(path.startsWith('/storage/v1/object/')){
    const key=path.slice(path.indexOf('/emaus-private/')+'/emaus-private/'.length);
@@ -54,7 +55,7 @@ try{
  await page.getByLabel('Seleccionar fotografía').setInputFiles({name:'qa.png',mimeType:'image/png',buffer:photo});
  await page.getByAltText('Vista previa de la nueva fotografía').waitFor();
  await page.getByRole('button',{name:'Guardar foto principal'}).click();await page.getByText('Foto principal guardada y verificada.').waitFor();
- await page.getByAltText('Retrato de tu ser querido').waitFor();assert.equal(tables.memories.length,2);assert.equal(files.size,1);await page.reload();await page.getByAltText('Retrato de tu ser querido').waitFor();assert.equal(await page.getByRole('button',{name:'Mi cuenta',exact:true}).count(),1);console.log('SESSION_AND_PORTRAIT_SURVIVE_RELOAD=PASS');
+ await page.getByAltText('Retrato de tu ser querido').waitFor();assert.equal(tables.memories.length,2);assert.equal(files.size,1);await page.reload();await page.getByAltText('Retrato de tu ser querido').waitFor();assert.equal(await page.getByRole('button',{name:'Mi cuenta',exact:true}).count(),1);console.log('SESSION_AND_PORTRAIT_SURVIVE_RELOAD=PASS');await page.getByRole('button',{name:'Editar datos',exact:true}).click();await page.getByLabel('Nombre de tu ser querido').fill('Nombre de ensayo actualizado');await page.getByRole('button',{name:'Guardar datos'}).click();await page.getByText('Datos de tu ser querido guardados.').waitFor();await page.getByRole('heading',{name:'Nombre de ensayo actualizado'}).waitFor();assert.equal(tables.loved_ones[0].name,'Nombre de ensayo actualizado');console.log('EDIT_LOVED_ONE_OWNED_RECORD=PASS');
  const first=tables.memories.find(m=>m.type==='photo').id;
  await page.getByRole('navigation').getByRole('button',{name:'Recuerdos',exact:true}).click();
  await page.getByAltText('Retrato de tu ser querido').waitFor();

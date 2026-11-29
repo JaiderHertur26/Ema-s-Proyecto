@@ -12,7 +12,7 @@ const icons={today:'<path d="M3 11 12 3l9 8v10H3z"/><path d="M9 21v-7h6v7"/>',jo
 const ico=k=>'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">'+(icons[k]||icons.memories)+'</svg>';
 const nav=[['today','Hoy'],['journey','Mi camino'],['pray','Orar'],['memories','Recuerdos'],['journal','Diario'],['me','Para mí']];
 let page='today',sub='',user=null,account=null,notice='',tone='',busy=false,epoch=0,mediaURLs=new Set(),journalKey=null;
-let portraitReturn='today';let recoveryActive=false;let idleTimer;let journalRows=[],memoryFilter='all',memorySearch='',rosarySet='gozosos',rosaryStep=0,novenaDay=1,authMode='login';
+let portraitReturn='today',personReturn='today';let recoveryActive=false;let idleTimer;let journalRows=[],memoryFilter='all',memorySearch='',rosarySet='gozosos',rosaryStep=0,novenaDay=1,authMode='login';
 const allowedTables={loved_ones:'id,name,relationship,death_date,created_at',grief_journeys:'id,loved_one_id,active,started_at,created_at',memories:'id,user_id,loved_one_id,type,title,content,media_object_path,media_mime_type,media_size_bytes,created_at',letters:'id,loved_one_id,body,prayer_body,created_at',prayer_logs:'id,loved_one_id,prayer_type,offered_at,created_at',special_dates:'id,type,date,label,created_at',masses:'id,mass_date,parish,intention,created_at',support_contacts:'id,name,relationship,phone,support_type,created_at',emotional_checkins:'id,emotion,intensity,created_at'};
 const prayers=[
 ['daily','Oración para hoy','Un momento sencillo ante Dios','Señor Jesús, camina conmigo en este día. Recibe en tu misericordia a quien amo y ayúdame a conservar la gratitud por su vida. Dame serenidad para lo que no puedo cambiar y esperanza para seguir viviendo. Amén.'],
@@ -43,7 +43,7 @@ function banner(title,copy,img){return '<div class="banner"><div class="copy"><h
 
 function sourceLinks(refs){return '<aside class="theology-sources"><h3>Para profundizar en la fe</h3><p>Fuentes del Magisterio de la Iglesia · textos oficiales</p><ul>'+refs.map(k=>'<li><a href="'+e(sources[k][1])+'" target="_blank" rel="noopener noreferrer">'+e(sources[k][0])+' ↗</a></li>').join('')+'</ul></aside>'}
 function lessonBody(l){return '<div class="theology-lesson"><div class="discover"><div class="eyebrow">Una luz de la Palabra</div><h2>'+e(l.discover)+'</h2><p class="bible-ref">Lectura bíblica · '+e(l.bible)+'</p></div><h2>Comprender desde la fe</h2>'+l.paragraphs.map(p=>'<p>'+e(p)+'</p>').join('')+'<div class="meditation"><div class="eyebrow">Para meditar</div><h3>'+e(l.question)+'</h3><p>'+e(l.practice)+'</p></div><h2>Oración</h2><p class="prayer-text">'+e(l.prayer)+'</p>'+sourceLinks(l.refs)+'</div>'}
-function dailyMeditation(){const x=daily[(new Date().getDay()+6)%7];return '<section class="daily-meditation"><div class="eyebrow">Una palabra para hoy · '+e(x[1])+'</div><h2>'+e(x[0])+'</h2><p>'+e(x[2])+'</p><p class="daily-prayer">'+e(x[3])+'</p>'+btn('go:pray','Seguir orando','secondary')+'</section>'}
+function dailyMeditation(){const x=daily[(new Date(new Date().toLocaleDateString('en-US',{timeZone:'America/Bogota'})).getDay()+6)%7];return '<section class="daily-meditation"><div class="eyebrow">Una palabra para hoy · '+e(x[1])+'</div><h2>'+e(x[0])+'</h2><p>'+e(x[2])+'</p><p class="daily-prayer">'+e(x[3])+'</p>'+btn('go:pray','Seguir orando','secondary')+'</section>'}
 function sectionNote(k){const x=sectionNotes[k];return x?'<section class="section-note"><div class="eyebrow">Sentido cristiano · '+e(x[1])+'</div><h2>'+e(x[0])+'</h2><p>'+e(x[2])+'</p><a href="'+e(sources[x[3]][1])+'" target="_blank" rel="noopener noreferrer">'+e(sources[x[3]][0])+' ↗</a></section>':''}
 function libraryView(){const i=Number(sub.split('-')[1]);if(sub.startsWith('faith-')&&Number.isInteger(i)&&library[i])return heading('Escuela de esperanza',library[i].title,'Una catequesis para comprender, orar y vivir.')+'<article class="card reader">'+lessonBody(library[i])+btn('faith','Volver a la biblioteca','secondary')+'</article>';return heading('Escuela de esperanza','La fe ilumina nuestras preguntas','Doce catequesis para acercarnos al misterio de la muerte, la resurrección y la vida eterna desde la fe católica.')+'<div class="quiet-note">'+ico('pray')+'<div><strong>No necesitas entenderlo todo de una vez.</strong><p>Lee libremente. Cada texto une Escritura, reflexión, oración y referencias oficiales.</p></div></div><div class="grid two theology-grid">'+library.map((l,i)=>card('pray',l.title,l.bible,'faith:'+i)).join('')+'</div>'}
 
@@ -51,7 +51,7 @@ function portraitCard(){
  if(!user||!account||!loved())return '';
  const person=loved(),row=selectPortrait(account.memories,person.id,user.id);
  const title=person.name||'Tu ser querido';
- return '<section class="loved-portrait" aria-label="En memoria de tu ser querido"><button type="button" class="portrait-frame portrait-edit" data-action="edit-portrait" aria-label="'+(row?'Cambiar foto del familiar':'Añadir foto del familiar')+'" '+(row?'data-portrait-slot="'+e(row.id)+'"':'')+'><span class="portrait-initial">'+e(person.name?.trim().charAt(0).toLocaleUpperCase('es')||'♡')+'</span></button><div class="portrait-copy"><div class="eyebrow">En memoria de</div><h2>'+e(title)+'</h2><p>Su historia tiene un lugar en tu camino. El amor recibido puede seguir dando frutos de esperanza.</p><div class="row portrait-actions">'+btn('edit-portrait',row?'Cambiar foto':'Añadir foto')+btn('go:memories','Mis recuerdos','secondary')+'</div></div></section>';
+ return '<section class="loved-portrait" aria-label="En memoria de tu ser querido"><button type="button" class="portrait-frame portrait-edit" data-action="edit-portrait" aria-label="'+(row?'Cambiar foto del familiar':'Añadir foto del familiar')+'" '+(row?'data-portrait-slot="'+e(row.id)+'"':'')+'><span class="portrait-initial">'+e(person.name?.trim().charAt(0).toLocaleUpperCase('es')||'♡')+'</span></button><div class="portrait-copy"><div class="eyebrow">En memoria de</div><h2>'+e(title)+'</h2><p>Su historia tiene un lugar en tu camino. El amor recibido puede seguir dando frutos de esperanza.</p><div class="row portrait-actions">'+btn('edit-portrait',row?'Cambiar foto':'Añadir foto')+btn('edit-person','Editar datos','secondary')+btn('go:memories','Mis recuerdos','secondary')+'</div></div></section>';
 }
 async function showPortrait(){
  const target=app.querySelector('[data-portrait-slot]');if(!target||!user||!account)return;
@@ -59,9 +59,9 @@ async function showPortrait(){
  if(!row||row.id!==id||!ownedMediaPath(row,uid))return;
  try{
  const bucket=db.storage.from('emaus-private'),info=await bucket.info(row.media_object_path);if(info.error)throw Error('Retrato no disponible');
- const size=Number(info.data?.metadata?.size??info.data?.size??row.media_size_bytes);if(Number.isFinite(size)&&size>0)validateBytes(row,size,info.data.metadata);
+ const size=Number(info.data?.metadata?.size??info.data?.size??row.media_size_bytes);if(Number.isFinite(size)&&size>0)validateBytes(row,size,info.data);
  const download=await bucket.download(row.media_object_path);if(download.error)throw Error('Retrato no disponible');
- const bytes=await download.data.arrayBuffer(),expected=validateBytes(row,bytes.byteLength,info.data.metadata);if(expected&&await hashBytes(bytes)!==expected)throw Error('Integridad');
+ const bytes=await download.data.arrayBuffer(),expected=validateBytes(row,bytes.byteLength,info.data);if(expected&&await hashBytes(bytes)!==expected)throw Error('Integridad');
  if(epoch!==startEpoch||user?.id!==uid||!target.isConnected)return;
  const ext=row.media_object_path.split('.').pop(),mime=({jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',heic:'image/heic',heif:'image/heif'})[ext];
  if(!mime)return;
@@ -100,6 +100,7 @@ function onboarding(){
 function gate(){return !user?loginBox():!account?'<div class="card">Comprobando tus registros… '+btn('refresh','Actualizar','secondary')+'</div>':!account.grief_journeys.some(j=>j.active)?onboarding():null}
 function records(rows,fn,empty='Aún no hay registros.'){return rows?.length?'<div class="list record-list">'+rows.map(fn).join('')+'</div>':'<div class="card empty"><span class="empty-icon">'+ico(page==='journal'?'journal':page==='memories'?'memories':'me')+'</span><p>'+e(empty)+'</p><small>Sin prisa. Todo tiene su momento.</small></div>'}
 function rec(title,body,date,extra=''){return '<article class="record"><div class="record-heading"><span class="record-icon">'+ico(page==='journal'?'journal':page==='pray'?'pray':'memories')+'</span><div><time>'+e(asDate(date))+'</time><h3>'+e(title)+'</h3></div></div>'+(body?'<p>'+e(body)+'</p>':'')+extra+'</article>'}
+function personForm(){const p=loved();if(!p)return gate()||'';return heading('Mi ser querido','Su historia tiene un nombre','Puedes actualizar estos datos cuando lo desees. El nombre y la fecha son opcionales.')+'<div class="card form"><form data-form="person"><label for="person-name">Nombre de tu ser querido</label><input id="person-name" name="name" maxlength="140" value="'+e(p.name||'')+'"><label for="person-death">Fecha de fallecimiento</label><input id="person-death" name="death" type="date" value="'+e(p.death_date||'')+'"><div class="row"><button class="btn" type="submit">Guardar datos</button>'+btn('cancel-person','Cancelar','secondary')+'</div></form></div>'}
 function portraitForm(){
  const row=selectPortrait(account?.memories,loved()?.id,user?.id);
  return heading('Recuerdos',row?'Cambiar foto principal':'Añadir foto principal','Elige una fotografía que quieras conservar como retrato de tu ser querido.')+'<div class="card form portrait-form"><div class="portrait-preview" id="portrait-preview"><span class="feature-icon">'+ico('photo')+'</span><p>Vista previa de la fotografía</p></div><form data-form="portrait"><label for="portrait-file">Seleccionar fotografía</label><input id="portrait-file" name="file" type="file" accept="image/jpeg,image/png,image/webp" required><p class="muted">JPG, PNG o WebP · hasta 15 MB. La nueva fotografía será el retrato principal. Las anteriores permanecerán entre tus recuerdos.</p><div class="row"><button type="submit" class="btn">Guardar foto principal</button>'+btn('cancel-portrait','Cancelar','secondary')+'</div></form></div>';
@@ -108,6 +109,7 @@ function mediaForm(type){const isPhoto=type==='photo';return '<div class="card f
 function memories(){
  const start=heading('Recuerdos','El amor deja huellas','Conserva la historia, las fotografías, las palabras y las fechas de quienes amas.');
  const blocked=gate();if(blocked)return start+sectionNote('memories')+blocked;
+ if(sub==='person')return personForm();
  if(sub==='portrait')return portraitForm();
  if(sub==='photo'||sub==='audio')return start+mediaForm(sub);
  if(sub==='new')return start+'<div class="card form"><h2>Un recuerdo escrito</h2><form data-form="memory"><label for="title">Título</label><input id="title" name="title" maxlength="140" required><label for="body">Lo que deseas recordar</label><textarea id="body" name="body" required maxlength="10000"></textarea><button type="submit" class="btn">Guardar recuerdo</button></form></div>';
@@ -166,8 +168,8 @@ async function media(id){
  target.textContent='Comprobando archivo…';
  const bucket=db.storage.from('emaus-private');
  const info=await bucket.info(row.media_object_path);if(info.error)throw Error('No se pudo localizar el archivo.');
- const size=Number(info.data?.metadata?.size??info.data?.size??row.media_size_bytes);if(Number.isFinite(size)&&size>0)validateBytes(row,size,info.data.metadata);const download=await bucket.download(row.media_object_path);if(download.error)throw Error('No se pudo recuperar el archivo.');
- const bytes=await download.data.arrayBuffer(),expected=validateBytes(row,bytes.byteLength,info.data.metadata);if(expected&&await hashBytes(bytes)!==expected)throw Error('El archivo no pasó la comprobación de integridad.');
+ const size=Number(info.data?.metadata?.size??info.data?.size??row.media_size_bytes);if(Number.isFinite(size)&&size>0)validateBytes(row,size,info.data);const download=await bucket.download(row.media_object_path);if(download.error)throw Error('No se pudo recuperar el archivo.');
+ const bytes=await download.data.arrayBuffer(),expected=validateBytes(row,bytes.byteLength,info.data);if(expected&&await hashBytes(bytes)!==expected)throw Error('El archivo no pasó la comprobación de integridad.');
  if(startEpoch!==epoch||!target.isConnected)return;
  const mime=row.type==='audio'?'audio/mp4':({jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',heic:'image/heic',heif:'image/heif'}[row.media_object_path.split('.').pop()]);
  const url=URL.createObjectURL(new Blob([bytes],{type:mime}));mediaURLs.add(url);
@@ -190,6 +192,8 @@ app.addEventListener('click',async ev=>{
  else if(act==='stage')go('journey',arg);
  else if(act==='prayer')go('pray',arg);
  else if(act==='support')go('today','support');
+ else if(act==='edit-person'){if(!user||!loved())return;personReturn=page==='memories'?'memories':'today';go('memories','person')}
+ else if(act==='cancel-person')go(personReturn);
  else if(act==='edit-portrait'){if(!user||!loved())return;portraitReturn=page==='memories'?'memories':'today';go('memories','portrait')}
  else if(act==='cancel-portrait')go(portraitReturn);
  else if(act==='memory')go('memories',arg);
@@ -230,6 +234,7 @@ app.addEventListener('submit',async ev=>{
   const result=await db.auth.signUp({email:val('email'),password:String(f.get('password')??''),options:{emailRedirectTo:AUTH_RETURN}});if(result.error)throw result.error;
   if(result.data.session){try{requireOwner(result.data.user);resetPrivate();user=result.data.user;markSession('normal');await loadAccount();go('me');report('Tu cuenta está lista. Completa tu camino.','good')}catch{await db.auth.signOut({scope:'local'});authMode='login';go('me');report('Comprueba tu correo y confirma la cuenta antes de entrar.','good')}}else{authMode='login';go('me');report('Si el correo puede registrarse, recibirás un mensaje de confirmación. Después vuelve a EMAÚS e inicia sesión.','good')}
  }else if(form.dataset.form==='onboarding'){await beginJourney(val('name'),val('relationship'),val('death'));go('today');report('Tu camino ha comenzado.','good')}
+ else if(form.dataset.form==='person'){const uid=requireOwner(user),person=loved();if(!person)throw Error('Perfil no disponible');const verified=await db.auth.getUser();if(verified.error||requireOwner(verified.data.user)!==uid)throw Error('Cuenta no verificada');const stamp=now();const {data,error}=await db.from('loved_ones').update({name:val('name')||null,death_date:val('death')||null,death_date_precision:val('death')?'exact':'unknown',client_updated_at:stamp}).eq('id',person.id).eq('user_id',uid).is('deleted_at',null).select('id').single();if(error||data?.id!==person.id)throw Error('No se confirmó el cambio');await loadAccount();go(personReturn);report('Datos de tu ser querido guardados.','good')}
  else if(form.dataset.form==='portrait'){await uploadMemory('photo',PORTRAIT_MEMORY_TITLE,f.get('file'));go(portraitReturn);report('Foto principal guardada y verificada.','good')}
  else if(form.dataset.form==='photo'||form.dataset.form==='audio'){await uploadMemory(form.dataset.form,val('title'),f.get('file'));go('memories');report('Archivo guardado y verificado.','good')}
  else if(form.dataset.form==='checkin'){const j=account?.grief_journeys.find(x=>x.active);if(!j)throw Error('No hay camino');await insert('emotional_checkins',{journey_id:j.id,emotion:val('emotion'),intensity:val('intensity'),note:val('note')||null,context:'spontaneous'});go('today');report('Tu momento quedó guardado.','good')}
