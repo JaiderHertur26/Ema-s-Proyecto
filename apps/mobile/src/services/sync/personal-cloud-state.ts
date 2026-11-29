@@ -126,7 +126,27 @@ export function validatePersonalState(input: unknown): PersonalState | null {
     if (keys.has(key)) throw new Error('Se encontraron etapas duplicadas en el respaldo.');
     keys.add(key);
   }
-  return state as PersonalState;
+  // JSONB does not preserve key insertion order. Canonicalize validated
+  // values before comparing or writing, without changing any preference.
+  return {
+    version: 1,
+    preferences: {
+      showTimeSinceLoss: p.showTimeSinceLoss,
+      dailyNotifications: p.dailyNotifications,
+      specialDateNotifications: p.specialDateNotifications,
+      dailyHour: p.dailyHour,
+      dailyMinute: p.dailyMinute,
+      showLovedOneName: p.showLovedOneName,
+    },
+    preferencesUpdatedAt: state.preferencesUpdatedAt!,
+    visits: state.visits.map(visit => ({
+      journeyId: visit.journeyId,
+      stageId: visit.stageId,
+      firstVisitedAt: visit.firstVisitedAt,
+      lastVisitedAt: visit.lastVisitedAt,
+      visitCount: visit.visitCount,
+    })).sort((a, b) => (a.journeyId + ':' + a.stageId).localeCompare(b.journeyId + ':' + b.stageId)),
+  };
 }
 
 export async function readLocalPersonalState(
@@ -177,7 +197,7 @@ export function mergePersonalState(
   const lt = asDate(local.preferencesUpdatedAt);
   const rt = asDate(remote.preferencesUpdatedAt);
   if (!localIsFresh && lt === rt &&
-    JSON.stringify(local.preferences) !== JSON.stringify(remote.preferences)) {
+    !Object.keys(defaults).every(key => local.preferences[key as keyof PersonalPreferences] === remote.preferences[key as keyof PersonalPreferences])) {
     throw new Error('Hay preferencias simultáneas en conflicto. No se sobrescribieron.');
   }
   const useRemote = localIsFresh || rt > lt;
