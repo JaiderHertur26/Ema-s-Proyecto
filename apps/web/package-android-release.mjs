@@ -1,0 +1,15 @@
+import {readFile,writeFile,mkdir,copyFile,stat} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import assert from 'node:assert/strict';
+const [apk,version,expectedHash,minSdk]=process.argv.slice(2);
+assert.ok(apk&&/^\d+$/.test(version)&&/^[A-Fa-f0-9]{64}$/.test(expectedHash)&&/^\d+$/.test(minSdk),'Validated release metadata required');
+const bytes=await readFile(apk),hash=createHash('sha256').update(bytes).digest('hex');
+assert.equal(hash,expectedHash.toLowerCase());assert.ok(bytes.length>10e6&&bytes.length<100e6);
+const file='emaus-android-v'+version+'.apk';
+await mkdir('dist/descargar',{recursive:true});await mkdir('dist/descargas',{recursive:true});
+await copyFile(apk,'dist/descargas/'+file);
+const content='<div class="release-meta"><div><small>Versión</small><strong>V'+version+'</strong></div><div><small>Compatibilidad</small><strong>Android 7 o superior · ARM64</strong></div><div><small>Tamaño</small><strong>'+Math.round(bytes.length/1e6)+' MB</strong></div></div><a class="btn" href="/descargas/'+file+'" download="'+file+'">Descargar EMAÚS para Android ↓</a><details><summary>Información de integridad del instalador</summary><p class="muted">SHA-256</p><p class="checksum">'+hash+'</p></details>';
+const template=await readFile('src/download.html','utf8');assert.ok(template.includes('__RELEASE_CONTENT__'));
+await writeFile('dist/descargar/index.html',template.replace('__RELEASE_CONTENT__',content));
+await writeFile('dist/descargas/release.json',JSON.stringify({versionCode:Number(version),minSdk:Number(minSdk),abi:'arm64-v8a',bytes:bytes.length,sha256:hash,path:'/descargas/'+file},null,2));
+console.log('VERIFIED_ANDROID_DOWNLOAD_PACKAGED='+version);
