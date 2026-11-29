@@ -118,8 +118,7 @@ export const migrations: Migration[] = [
         support_type TEXT,
         notes TEXT,
         created_at TEXT NOT NULL,
-        updated_at TEXT NOT NULL,
-        deleted_at TEXT
+        updated_at TEXT NOT NULL
       );
 
       CREATE TABLE IF NOT EXISTS prayer_logs (
@@ -142,8 +141,7 @@ export const migrations: Migration[] = [
         intention TEXT,
         note TEXT,
         created_at TEXT NOT NULL,
-        updated_at TEXT NOT NULL,
-        deleted_at TEXT
+        updated_at TEXT NOT NULL
       );
 
       CREATE TABLE IF NOT EXISTS special_dates (
@@ -155,8 +153,7 @@ export const migrations: Migration[] = [
         label TEXT,
         notify INTEGER NOT NULL DEFAULT 1 CHECK (notify IN (0, 1)),
         created_at TEXT NOT NULL,
-        updated_at TEXT NOT NULL,
-        deleted_at TEXT
+        updated_at TEXT NOT NULL
       );
 
       CREATE INDEX IF NOT EXISTS idx_special_dates_date
@@ -313,6 +310,26 @@ export const migrations: Migration[] = [
 
       UPDATE user_preferences
          SET special_date_notifications = 0;
+    `,
+  },
+  {
+    version: 7,
+    sql: `
+      ALTER TABLE support_contacts ADD COLUMN deleted_at TEXT;
+      ALTER TABLE masses ADD COLUMN deleted_at TEXT;
+      ALTER TABLE special_dates ADD COLUMN deleted_at TEXT;
+    `,
+  },
+  {
+    version: 8,
+    sql: `
+      CREATE TABLE IF NOT EXISTS journal_entries_local (
+        id INTEGER PRIMARY KEY,
+        owner_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+        body TEXT NOT NULL CHECK (length(trim(body)) BETWEEN 1 AND 20000),
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_journal_owner_date ON journal_entries_local(owner_id, created_at DESC);
     `,
   },
 ];

@@ -18,6 +18,7 @@ import {
   type SyncRuntimeState,
 } from '@/data/repositories/sync-runtime-repository';
 import { useAuthIdentity } from '@/services/auth/auth-provider';
+import { countUnresolvedSyncConflicts } from '@/data/repositories/sync-conflict-repository';
 
 import { syncNow as runSync, type SyncRunResult } from './sync-engine';
 
@@ -26,6 +27,7 @@ type SyncContextValue = {
   isSyncing: boolean;
   state: SyncRuntimeState;
   lastResult: SyncRunResult | null;
+  unresolvedConflicts: number;
   syncNow: () => Promise<SyncRunResult>;
   refreshState: () => Promise<void>;
 };
@@ -42,6 +44,7 @@ const SyncContext = createContext<SyncContextValue>({
   isSyncing: false,
   state: emptyState,
   lastResult: null,
+  unresolvedConflicts: 0,
   syncNow: async () => ({
     status: 'disabled',
     pushed: 0,
@@ -59,14 +62,17 @@ export function SyncProvider({ children }: PropsWithChildren) {
 
   const [state, setState] = useState<SyncRuntimeState>(emptyState);
   const [lastResult, setLastResult] = useState<SyncRunResult | null>(null);
+  const [unresolvedConflicts, setUnresolvedConflicts] = useState(0);
   const [isSyncing, setIsSyncing] = useState(false);
   const runningRef = useRef<Promise<SyncRunResult> | null>(null);
 
   const refreshState = useCallback(async () => {
-    const [runtime, pendingCount] = await Promise.all([
+    const [runtime, pendingCount, conflicts] = await Promise.all([
       getSyncRuntimeState(db),
       countPendingSync(db),
+      countUnresolvedSyncConflicts(db),
     ]);
+    setUnresolvedConflicts(conflicts);
 
     setState({
       ...runtime,
@@ -103,8 +109,10 @@ export function SyncProvider({ children }: PropsWithChildren) {
     Promise.all([
       getSyncRuntimeState(db),
       countPendingSync(db),
-    ]).then(([runtime, pendingCount]) => {
+      countUnresolvedSyncConflicts(db),
+    ]).then(([runtime, pendingCount, conflicts]) => {
       if (!active) return;
+      setUnresolvedConflicts(conflicts);
 
       setState({
         ...runtime,
@@ -149,10 +157,11 @@ export function SyncProvider({ children }: PropsWithChildren) {
       isSyncing,
       state,
       lastResult,
+      unresolvedConflicts,
       syncNow,
       refreshState,
     }),
-    [isSyncing, lastResult, refreshState, state, syncNow]
+    [isSyncing, lastResult, refreshState, state, syncNow, unresolvedConflicts]
   );
 
   return <SyncContext.Provider value={value}>{children}</SyncContext.Provider>;

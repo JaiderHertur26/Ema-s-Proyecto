@@ -1,13 +1,15 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@/components/emaus/primary-button';
 import { setOnboardingDeathDate } from '@/data/repositories/onboarding-repository';
-import { colors, radius, spacing, typeScale } from '@/design/tokens';
+import { colors, fonts, radius, spacing, typeScale } from '@/design/tokens';
+import { brandAssets } from '@/design/brand-assets';
 
 function toIsoDate(date: Date) {
   const year = date.getFullYear();
@@ -63,10 +65,11 @@ export default function DateScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <View style={styles.content}>
+      <Image source={brandAssets.botanicalCorner} style={styles.botanical} accessible={false} />
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <View style={styles.topRow}>
           <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.backButton}>
-            <Text style={styles.backText}>‹</Text>
+            <Ionicons name="chevron-back" color={colors.navy} size={23} />
           </Pressable>
           <View style={styles.progress}>
             <View style={styles.progressDot} />
@@ -85,7 +88,7 @@ export default function DateScreen() {
             Esta fecha nos ayuda a ofrecerte un acompañamiento adecuado al momento que estás viviendo.
           </Text>
 
-          <Pressable onPress={() => setShowPicker(true)} style={styles.dateCard}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Seleccionar fecha de fallecimiento" onPress={() => setShowPicker(true)} style={styles.dateCard}>
             <Text style={styles.dateLabel}>{selected ? 'Fecha seleccionada' : 'Seleccionar fecha'}</Text>
             <Text style={styles.dateValue}>{selected ? formatDate(date) : 'Toca aquí para elegirla'}</Text>
           </Pressable>
@@ -114,30 +117,31 @@ export default function DateScreen() {
             <Text style={styles.secondaryText}>No recuerdo la fecha exacta</Text>
           </Pressable>
         </View>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  botanical: { position: 'absolute', right: -110, bottom: -110, width: 330, height: 330, opacity: 0.16 },
   safeArea: { flex: 1, backgroundColor: colors.cream },
-  content: { flex: 1, paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
+  content: { flexGrow: 1, paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
   topRow: {
     minHeight: 52,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  backButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  backPlaceholder: { width: 40, height: 40 },
+  backButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  backPlaceholder: { width: 44, height: 44 },
   backText: { color: colors.navy, fontSize: 38, lineHeight: 40 },
   progress: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   progressDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.line },
   progressDotActive: { width: 18, backgroundColor: colors.navy },
-  body: { flex: 1, justifyContent: 'center', gap: spacing.md },
+  body: { flex: 1, justifyContent: 'flex-start', paddingTop: spacing.xl * 2, gap: spacing.md },
   title: {
     color: colors.navyDeep,
-    fontFamily: 'serif',
+    fontFamily: fonts.heading,
     fontSize: typeScale.title,
     lineHeight: 38,
     textAlign: 'center',
@@ -164,7 +168,7 @@ const styles = StyleSheet.create({
   dateLabel: { color: colors.inkSoft, fontSize: typeScale.caption },
   dateValue: { color: colors.navyDeep, fontSize: typeScale.body, fontWeight: '700' },
   helper: { color: colors.inkSoft, fontSize: typeScale.caption, lineHeight: 19, textAlign: 'center' },
-  actions: { gap: spacing.sm },
+  actions: { gap: spacing.sm, marginTop: spacing.lg },
   secondaryButton: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   secondaryText: { color: colors.navy, fontSize: typeScale.bodySmall, fontWeight: '600' },
 });

@@ -87,7 +87,8 @@ export async function createTextMemory(
     throw new Error('El recuerdo no puede estar vacío.');
   }
 
-  await db.withExclusiveTransactionAsync(async (txn) => {
+  await db.withTransactionAsync(async () => {
+    const txn = db;
     await txn.runAsync(
       `INSERT INTO memories (
         id, owner_id, loved_one_id, type, title, content,
@@ -183,7 +184,8 @@ export async function createPhotoMemory(
   const title = input.title?.trim() || null;
   const note = input.note?.trim() || null;
 
-  await db.withExclusiveTransactionAsync(async (txn) => {
+  await db.withTransactionAsync(async () => {
+    const txn = db;
     await txn.runAsync(
       `INSERT INTO memories (
         id, owner_id, loved_one_id, type, title, content,

@@ -45,7 +45,8 @@ export async function saveLetter(
   const id = Crypto.randomUUID();
   const now = new Date().toISOString();
 
-  await db.withExclusiveTransactionAsync(async (txn) => {
+  await db.withTransactionAsync(async () => {
+    const txn = db;
     await txn.runAsync(
       `INSERT INTO letters (
         id, owner_id, loved_one_id, body, created_at, updated_at
@@ -115,7 +116,8 @@ export async function updateLetterPrayer(
 
   const now = new Date().toISOString();
 
-  await db.withExclusiveTransactionAsync(async (txn) => {
+  await db.withTransactionAsync(async () => {
+    const txn = db;
     await txn.runAsync(
       'UPDATE letters SET prayer_body = ?, updated_at = ? WHERE id = ?',
       prayerBody,

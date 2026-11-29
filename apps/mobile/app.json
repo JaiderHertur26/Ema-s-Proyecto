@@ -4,24 +4,30 @@
     "slug": "emaus-proyecto",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/brand/emaus-icon.png",
     "scheme": "emaus",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "bundleIdentifier": "com.caminoemaus.emaus",
+      "icon": "./assets/brand/emaus-icon.png"
     },
     "android": {
       "package": "com.caminoemaus.emaus",
-      "versionCode": 1,
+      "versionCode": 37,
       "allowBackup": false,
       "blockedPermissions": [
-        "android.permission.RECORD_AUDIO"
+        "android.permission.CAMERA",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
       ],
       "adaptiveIcon": {
         "backgroundColor": "#F8F2E7",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "foregroundImage": "./assets/brand/android-icon-foreground.png",
+        "backgroundImage": "./assets/brand/android-icon-background.png",
+        "monochromeImage": "./assets/brand/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false
     },
@@ -35,8 +41,8 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#F8F2E7",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "image": "./assets/brand/splash-mark.png",
+          "imageWidth": 190
         }
       ],
       [
@@ -64,9 +70,17 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Permite a EMAÚS elegir fotografías que tú quieras conservar en tus recuerdos."
+          "photosPermission": "Permite a EMAÚS elegir fotografías que tú quieras conservar en tus recuerdos.",
+          "cameraPermission": false
         }
-      ]
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Permite a EMAÚS grabar audios que tú decidas conservar como recuerdos."
+        }
+      ],
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,

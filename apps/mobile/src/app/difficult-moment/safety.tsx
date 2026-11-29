@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { colors, radius, spacing, typeScale } from '@/design/tokens';
+import { colors, fonts, radius, spacing, typeScale } from '@/design/tokens';
 
 export default function SafetyScreen() {
   return (
@@ -55,6 +55,52 @@ export default function SafetyScreen() {
           </Text>
         </View>
 
+        <View style={styles.resourceCard}>
+          <Text style={styles.resourceEyebrow}>AYUDA INMEDIATA</Text>
+          <Text style={styles.resourceTitle}>Si estás en Colombia</Text>
+          <Text style={styles.resourceText}>
+            Línea 106: orientación y apoyo en salud mental, gratuita y disponible 24/7. Si existe un peligro inmediato, llama al 123.
+          </Text>
+
+          <View style={styles.resourceActions}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Llamar a la Línea 106 de salud mental en Colombia"
+              onPress={() => {
+                void Linking.openURL('tel:106');
+              }}
+              style={({ pressed }) => [styles.resourceButton, pressed && styles.pressed]}>
+              <Text style={styles.resourceButtonText}>Llamar 106</Text>
+            </Pressable>
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Llamar al 123 de emergencias en Colombia"
+              onPress={() => {
+                void Linking.openURL('tel:123');
+              }}
+              style={({ pressed }) => [styles.resourceButtonDanger, pressed && styles.pressed]}>
+              <Text style={styles.resourceButtonDangerText}>Emergencias 123</Text>
+            </Pressable>
+          </View>
+
+          <View style={styles.resourceDivider} />
+
+          <Text style={styles.resourceTitle}>Si estás en otro país</Text>
+          <Text style={styles.resourceText}>
+            Consulta líneas de ayuda verificadas para tu país. Si el riesgo es inmediato, contacta el número de emergencias local.
+          </Text>
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel="Buscar una línea de ayuda verificada para mi país"
+            onPress={() => {
+              void Linking.openURL('https://findahelpline.com/es-419');
+            }}
+            style={({ pressed }) => [styles.helpLink, pressed && styles.pressed]}>
+            <Text style={styles.helpLinkText}>Buscar una línea de ayuda de mi país</Text>
+          </Pressable>
+        </View>
+
         <View style={styles.prayerCard}>
           <Text style={styles.prayerEyebrow}>SI QUIERES, MIENTRAS BUSCAS AYUDA</Text>
           <Text style={styles.prayer}>
@@ -87,7 +133,7 @@ const styles = StyleSheet.create({
   eyebrow: { color: colors.danger, fontSize: typeScale.caption, fontWeight: '900', letterSpacing: 1.2 },
   title: {
     color: colors.navyDeep,
-    fontFamily: 'serif',
+    fontFamily: fonts.heading,
     fontSize: typeScale.title,
     lineHeight: 39,
     fontWeight: '700',
@@ -106,7 +152,7 @@ const styles = StyleSheet.create({
   number: {
     width: 28,
     color: colors.danger,
-    fontFamily: 'serif',
+    fontFamily: fonts.heading,
     fontSize: typeScale.heading,
     fontWeight: '700',
   },
@@ -119,6 +165,47 @@ const styles = StyleSheet.create({
   },
   warningTitle: { color: colors.danger, fontSize: typeScale.bodySmall, fontWeight: '800' },
   warningText: { color: '#7D4E4E', fontSize: typeScale.caption, lineHeight: 19 },
+  resourceCard: {
+    borderRadius: radius.lg,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.line,
+    padding: spacing.lg,
+    gap: spacing.sm,
+  },
+  resourceEyebrow: { color: colors.danger, fontSize: typeScale.caption, fontWeight: '900', letterSpacing: 0.9 },
+  resourceTitle: { color: colors.navyDeep, fontSize: typeScale.body, fontWeight: '800' },
+  resourceText: { color: colors.inkSoft, fontSize: typeScale.bodySmall, lineHeight: 22 },
+  resourceActions: { gap: spacing.sm },
+  resourceButton: {
+    minHeight: 52,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.navy,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  resourceButtonText: { color: colors.navy, fontSize: typeScale.bodySmall, fontWeight: '800' },
+  resourceButtonDanger: {
+    minHeight: 52,
+    borderRadius: radius.pill,
+    backgroundColor: colors.danger,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  resourceButtonDangerText: { color: colors.white, fontSize: typeScale.bodySmall, fontWeight: '800' },
+  resourceDivider: { height: 1, backgroundColor: colors.line, marginVertical: spacing.xs },
+  helpLink: {
+    minHeight: 52,
+    borderRadius: radius.pill,
+    backgroundColor: colors.creamElevated,
+    borderWidth: 1,
+    borderColor: colors.line,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+  },
+  helpLinkText: { color: colors.navy, fontSize: typeScale.bodySmall, fontWeight: '800', textAlign: 'center' },
   prayerCard: {
     borderRadius: radius.lg,
     backgroundColor: colors.creamElevated,
@@ -128,7 +215,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   prayerEyebrow: { color: colors.navy, fontSize: typeScale.caption, fontWeight: '800', letterSpacing: 0.8 },
-  prayer: { color: colors.ink, fontFamily: 'serif', fontSize: typeScale.body, lineHeight: 28 },
+  prayer: { color: colors.ink, fontFamily: fonts.heading, fontSize: typeScale.body, lineHeight: 28 },
   primary: {
     minHeight: 56,
     borderRadius: radius.pill,

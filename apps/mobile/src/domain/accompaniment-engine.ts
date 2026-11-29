@@ -31,12 +31,21 @@ export function calculateDaySinceLoss(
 ): number | null {
   if (!deathDate || precision !== 'exact') return null;
 
+  // Nunca inventar «hoy ocurrió la pérdida» por fechas futuras o inválidas.
+  // Trabajar por días civiles locales evita errores de horario de verano.
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(deathDate)) return null;
   const [year, month, day] = deathDate.split('-').map(Number);
   const lossUtc = Date.UTC(year, month - 1, day);
+  if (
+    !Number.isFinite(lossUtc) ||
+    new Date(lossUtc).toISOString().slice(0, 10) !== deathDate
+  ) return null;
+
   const now = new Date();
   const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  if (lossUtc > todayUtc) return null;
 
-  return Math.max(0, Math.floor((todayUtc - lossUtc) / 86_400_000));
+  return Math.floor((todayUtc - lossUtc) / 86_400_000);
 }
 
 export function getJourneyWindow(daySinceLoss: number | null): JourneyWindow | null {

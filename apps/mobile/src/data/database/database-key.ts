@@ -19,6 +19,8 @@ export async function getOrCreateDatabaseKey(): Promise<string | null> {
     return existing;
   }
 
+  if (existing !== null) throw new Error('Clave local no valida; no se reemplazara.');
+
   const bytes = await Crypto.getRandomBytesAsync(32);
   const generated = bytesToHex(bytes);
 

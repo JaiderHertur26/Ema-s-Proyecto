@@ -13,6 +13,11 @@ export async function initializeDatabase(db: SQLiteDatabase) {
     await db.execAsync(`PRAGMA key = "x'${key}'";`);
   }
 
+  if (key) {
+    const cipher = await db.getFirstAsync<{ cipher_version: string }>('PRAGMA cipher_version');
+    if (!cipher?.cipher_version) throw new Error('SQLCipher no disponible: base de datos cerrada.');
+  }
+
   await db.execAsync(`
     PRAGMA journal_mode = WAL;
     PRAGMA foreign_keys = ON;

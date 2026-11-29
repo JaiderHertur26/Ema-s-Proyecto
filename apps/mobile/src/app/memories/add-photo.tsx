@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
@@ -5,6 +6,7 @@ import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import {
   KeyboardAvoidingView,
+  Alert,
   Platform,
   Pressable,
   ScrollView,
@@ -21,11 +23,14 @@ import {
   type ActiveJourneySummary,
 } from '@/data/repositories/journey-repository';
 import { createPhotoMemory } from '@/data/repositories/memory-repository';
-import { colors, radius, spacing, typeScale } from '@/design/tokens';
+import { EditorialHero } from '@/components/emaus/editorial-hero';
+import { colors, fonts, radius, spacing, typeScale } from '@/design/tokens';
 import { persistPhotoLocally } from '@/services/media/photo-storage';
+import { useSecurity } from '@/services/security/security-provider';
 
 export default function AddPhotoScreen() {
   const db = useSQLiteContext();
+  const security = useSecurity();
   const [journey, setJourney] = useState<ActiveJourneySummary | null>(null);
   const [selectedUri, setSelectedUri] = useState<string | null>(null);
   const [selectedMimeType, setSelectedMimeType] = useState<string | null>(null);
@@ -42,22 +47,18 @@ export default function AddPhotoScreen() {
   async function choosePhoto() {
     setPermissionMessage(null);
 
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      setPermissionMessage(
-        'EMAÚS necesita permiso para que tú elijas una fotografía. No accede ni publica otras imágenes por su cuenta.'
-      );
-      return;
-    }
+    const result = await security.runWithPermissionDialog(async () => {
 
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsEditing: false,
-      quality: 0.9,
-      selectionLimit: 1,
+
+      return ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: false,
+        quality: 0.9,
+        selectionLimit: 1,
+      });
     });
 
-    if (result.canceled || !result.assets[0]) return;
+    if (!result || result.canceled || !result.assets[0]) return;
     const asset = result.assets[0];
     setSelectedUri(asset.uri);
     setSelectedMimeType(asset.mimeType ?? null);
@@ -79,6 +80,8 @@ export default function AddPhotoScreen() {
         note,
       });
       router.replace('/memories/photos');
+    } catch (error) {
+      Alert.alert('No se pudo guardar la fotografía', error instanceof Error ? error.message : 'Comprueba que la imagen siga disponible e inténtalo nuevamente.');
     } finally {
       setSaving(false);
     }
@@ -95,18 +98,18 @@ export default function AddPhotoScreen() {
           showsVerticalScrollIndicator={false}>
           <View style={styles.topRow}>
             <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.backButton}>
-              <Text style={styles.backText}>‹</Text>
+              <Ionicons name="chevron-back" color={colors.navy} size={23} />
             </Pressable>
             <Text style={styles.topTitle}>NUEVA FOTOGRAFÍA</Text>
             <View style={styles.backPlaceholder} />
           </View>
 
-          <View style={styles.hero}>
-            <Text style={styles.title}>Guardar una fotografía</Text>
-            <Text style={styles.subtitle}>
-              Elige una imagen que tenga un significado especial. El título y la nota son opcionales.
-            </Text>
-          </View>
+          <EditorialHero
+          variant="memory"
+          eyebrow="UNA IMAGEN PARA RECORDAR"
+          title={<>Guardar una fotografía</>}
+          subtitle={<>Elige una imagen que tenga un significado especial. El título y la nota son opcionales.</>}
+        />
 
           {selectedUri ? (
             <Pressable accessibilityRole="button" onPress={choosePhoto} style={styles.previewWrap}>
@@ -173,14 +176,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  backButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  backPlaceholder: { width: 40, height: 40 },
+  backButton: {
+    width: 44, height: 44, borderRadius: 21,
+    backgroundColor: 'rgba(255,251,243,0.98)',
+    borderColor: colors.line, borderWidth: 1,
+    alignItems: 'center', justifyContent: 'center', elevation: 2,
+  },
+  backPlaceholder: { width: 44, height: 44 },
   backText: { color: colors.navy, fontSize: 38, lineHeight: 40 },
-  topTitle: { color: colors.gold, fontSize: 11, fontWeight: '800', letterSpacing: 1.3 },
+  topTitle: { color: colors.goldDeep, fontSize: 14, fontWeight: '800', letterSpacing: 1.3 },
   hero: { paddingTop: spacing.lg, paddingBottom: spacing.sm, gap: spacing.sm },
   title: {
     color: colors.navyDeep,
-    fontFamily: 'serif',
+    fontFamily: fonts.heading,
     fontSize: typeScale.title,
     lineHeight: 39,
     fontWeight: '700',
@@ -198,7 +206,7 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     gap: spacing.sm,
   },
-  pickerIcon: { color: colors.gold, fontSize: 38 },
+  pickerIcon: { color: colors.goldDeep, fontSize: 38 },
   pickerTitle: { color: colors.navyDeep, fontSize: typeScale.body, fontWeight: '700' },
   pickerText: { color: colors.inkSoft, fontSize: typeScale.caption, textAlign: 'center' },
   previewWrap: {

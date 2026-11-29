@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -5,7 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getLetter, type LetterRecord } from '@/data/repositories/letter-repository';
-import { colors, radius, spacing, typeScale } from '@/design/tokens';
+import { colors, fonts, radius, spacing, typeScale } from '@/design/tokens';
 
 function formatDate(iso: string) {
   return new Intl.DateTimeFormat('es-CO', {
@@ -30,7 +31,7 @@ export default function LetterScreen() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.topRow}>
           <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.backButton}>
-            <Text style={styles.backText}>‹</Text>
+            <Ionicons name="chevron-back" color={colors.navy} size={23} />
           </Pressable>
           <Text style={styles.topTitle}>MI CARTA</Text>
           <View style={styles.backPlaceholder} />
@@ -79,10 +80,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  backButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  backPlaceholder: { width: 40, height: 40 },
+  backButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  backPlaceholder: { width: 44, height: 44 },
   backText: { color: colors.navy, fontSize: 38, lineHeight: 40 },
-  topTitle: { color: colors.gold, fontSize: typeScale.caption, fontWeight: '800', letterSpacing: 2 },
+  topTitle: { color: colors.goldDeep, fontSize: typeScale.caption, fontWeight: '800', letterSpacing: 2 },
   date: { color: colors.inkSoft, fontSize: typeScale.caption, textAlign: 'center', marginTop: spacing.sm },
   card: {
     minHeight: 300,
@@ -92,7 +93,7 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
     padding: spacing.lg,
   },
-  body: { color: colors.ink, fontFamily: 'serif', fontSize: typeScale.body, lineHeight: 28 },
+  body: { color: colors.ink, fontFamily: fonts.heading, fontSize: typeScale.body, lineHeight: 28 },
   prayerCard: {
     borderRadius: radius.lg,
     backgroundColor: '#FFF8E9',
@@ -101,8 +102,8 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     gap: spacing.sm,
   },
-  prayerEyebrow: { color: colors.gold, fontSize: typeScale.caption, fontWeight: '800', letterSpacing: 1.2 },
-  prayerBody: { color: colors.navyDeep, fontFamily: 'serif', fontSize: typeScale.body, lineHeight: 28 },
+  prayerEyebrow: { color: colors.goldDeep, fontSize: typeScale.caption, fontWeight: '800', letterSpacing: 1.2 },
+  prayerBody: { color: colors.navyDeep, fontFamily: fonts.heading, fontSize: typeScale.body, lineHeight: 28 },
   prayerButton: {
     minHeight: 54,
     borderRadius: radius.pill,

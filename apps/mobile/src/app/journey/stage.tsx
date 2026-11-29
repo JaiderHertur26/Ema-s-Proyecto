@@ -1,3 +1,6 @@
+import { FormationLesson } from '@/components/emaus/formation';
+import {stageLessons} from '@/content/formation/theology';
+import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -10,7 +13,8 @@ import {
   type ActiveJourneySummary,
 } from '@/data/repositories/journey-repository';
 import { recordJourneyStageVisit } from '@/data/repositories/journey-stage-repository';
-import { colors, radius, spacing, typeScale } from '@/design/tokens';
+import { colors, fonts, radius, spacing, typeScale } from '@/design/tokens';
+import { useSyncStatus } from '@/services/sync/sync-provider';
 import {
   getCurrentJourneyStage,
   journeyStages,
@@ -25,6 +29,7 @@ function normalizeStage(value: string | string[] | undefined): JourneyStageId {
 
 export default function JourneyStageScreen() {
   const db = useSQLiteContext();
+  const { syncNow } = useSyncStatus();
   const params = useLocalSearchParams<{ stage?: string }>();
   const stageId = normalizeStage(params.stage);
   const [journey, setJourney] = useState<ActiveJourneySummary | null>(null);
@@ -35,8 +40,10 @@ export default function JourneyStageScreen() {
 
   useEffect(() => {
     if (!journey) return;
-    recordJourneyStageVisit(db, journey.journeyId, stageId).catch(() => undefined);
-  }, [db, journey, stageId]);
+    recordJourneyStageVisit(db, journey.journeyId, stageId)
+      .then(() => { void syncNow().catch(() => undefined); })
+      .catch(() => undefined);
+  }, [db, journey, stageId, syncNow]);
 
   const currentStage = useMemo(() => {
     if (!journey) return null;
@@ -59,7 +66,7 @@ export default function JourneyStageScreen() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.topRow}>
           <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.backButton}>
-            <Text style={styles.backText}>‹</Text>
+            <Ionicons name="chevron-back" color={colors.navy} size={23} />
           </Pressable>
           <Text style={styles.topTitle}>MI CAMINO</Text>
           <View style={styles.backPlaceholder} />
@@ -97,6 +104,7 @@ export default function JourneyStageScreen() {
           <Text style={styles.prayer}>{content.prayer}</Text>
         </View>
 
+        <FormationLesson lesson={stageLessons[stageId]} />
         <View style={styles.actions}>
           <Pressable
             accessibilityRole="button"
@@ -130,12 +138,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  backButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  backPlaceholder: { width: 40, height: 40 },
+  backButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  backPlaceholder: { width: 44, height: 44 },
   backText: { color: colors.navy, fontSize: 38, lineHeight: 40 },
-  topTitle: { color: colors.gold, fontSize: typeScale.caption, fontWeight: '800', letterSpacing: 2 },
+  topTitle: { color: colors.goldDeep, fontSize: typeScale.caption, fontWeight: '800', letterSpacing: 2 },
   hero: { paddingTop: spacing.lg, paddingBottom: spacing.sm, gap: spacing.sm },
-  eyebrow: { color: colors.gold, fontSize: typeScale.caption, fontWeight: '800', letterSpacing: 1.5 },
+  eyebrow: { color: colors.goldDeep, fontSize: typeScale.caption, fontWeight: '800', letterSpacing: 1.5 },
   currentBadge: {
     alignSelf: 'flex-start',
     borderRadius: radius.pill,
@@ -145,10 +153,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: 5,
   },
-  currentBadgeText: { color: colors.navy, fontSize: 10, fontWeight: '800', letterSpacing: 0.7 },
+  currentBadgeText: { color: colors.navy, fontSize: 13, fontWeight: '800', letterSpacing: 0.7 },
   title: {
     color: colors.navyDeep,
-    fontFamily: 'serif',
+    fontFamily: fonts.heading,
     fontSize: typeScale.title,
     lineHeight: 39,
     fontWeight: '700',
@@ -167,13 +175,13 @@ const styles = StyleSheet.create({
   cardEyebrow: { color: colors.navy, fontSize: typeScale.caption, fontWeight: '800', letterSpacing: 1 },
   scripture: {
     color: colors.navyDeep,
-    fontFamily: 'serif',
+    fontFamily: fonts.heading,
     fontSize: typeScale.heading,
     lineHeight: 30,
   },
   reference: { color: colors.inkSoft, fontSize: typeScale.bodySmall },
   body: { color: colors.ink, fontSize: typeScale.body, lineHeight: 27 },
-  prayer: { color: colors.ink, fontFamily: 'serif', fontSize: typeScale.body, lineHeight: 28 },
+  prayer: { color: colors.ink, fontFamily: fonts.heading, fontSize: typeScale.body, lineHeight: 28 },
   actions: { gap: spacing.sm, marginTop: spacing.sm },
   primary: {
     minHeight: 54,

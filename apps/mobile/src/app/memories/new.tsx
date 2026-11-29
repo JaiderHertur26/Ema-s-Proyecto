@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -22,7 +23,8 @@ import {
   createTextMemory,
   type MemoryCategory,
 } from '@/data/repositories/memory-repository';
-import { colors, radius, spacing, typeScale } from '@/design/tokens';
+import { EditorialHero } from '@/components/emaus/editorial-hero';
+import { colors, fonts, radius, spacing, typeScale } from '@/design/tokens';
 
 const labels: Record<MemoryCategory, { title: string; prompt: string; placeholder: string }> = {
   story: {
@@ -115,16 +117,18 @@ export default function NewMemoryScreen() {
           showsVerticalScrollIndicator={false}>
           <View style={styles.topRow}>
             <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.backButton}>
-              <Text style={styles.backText}>‹</Text>
+              <Ionicons name="chevron-back" color={colors.navy} size={23} />
             </Pressable>
             <Text style={styles.topTitle}>RECUERDOS</Text>
             <View style={styles.backPlaceholder} />
           </View>
 
-          <View style={styles.hero}>
-            <Text style={styles.title}>{copy.title}</Text>
-            <Text style={styles.subtitle}>{copy.prompt}</Text>
-          </View>
+          <EditorialHero
+          variant="memory"
+          eyebrow="GUARDAR UN RECUERDO"
+          title={<>{copy.title}</>}
+          subtitle={<>{copy.prompt}</>}
+        />
 
           <TextInput
             maxLength={100}
@@ -166,14 +170,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  backButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  backPlaceholder: { width: 40, height: 40 },
+  backButton: {
+    width: 44, height: 44, borderRadius: 21,
+    backgroundColor: 'rgba(255,251,243,0.98)',
+    borderColor: colors.line, borderWidth: 1,
+    alignItems: 'center', justifyContent: 'center', elevation: 2,
+  },
+  backPlaceholder: { width: 44, height: 44 },
   backText: { color: colors.navy, fontSize: 38, lineHeight: 40 },
-  topTitle: { color: colors.gold, fontSize: typeScale.caption, fontWeight: '800', letterSpacing: 2 },
+  topTitle: { color: colors.goldDeep, fontSize: typeScale.caption, fontWeight: '800', letterSpacing: 2 },
   hero: { paddingTop: spacing.lg, paddingBottom: spacing.sm, gap: spacing.sm },
   title: {
     color: colors.navyDeep,
-    fontFamily: 'serif',
+    fontFamily: fonts.heading,
     fontSize: typeScale.title,
     lineHeight: 39,
     fontWeight: '700',
@@ -196,7 +205,7 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
     backgroundColor: colors.creamElevated,
     color: colors.ink,
-    fontFamily: 'serif',
+    fontFamily: fonts.heading,
     fontSize: typeScale.body,
     lineHeight: 28,
     padding: spacing.lg,

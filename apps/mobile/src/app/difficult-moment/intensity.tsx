@@ -1,8 +1,10 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { colors, radius, spacing, typeScale } from '@/design/tokens';
+import { EditorialHero } from '@/components/emaus/editorial-hero';
+import { colors, fonts, radius, spacing, typeScale } from '@/design/tokens';
 import { getDifficultMomentOption, normalizeDifficultMomentType } from '@/domain/difficult-moment';
 import type { EmotionIntensity } from '@/domain/types';
 
@@ -23,18 +25,18 @@ export default function DifficultMomentIntensityScreen() {
       <View style={styles.content}>
         <View style={styles.topRow}>
           <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.backButton}>
-            <Text style={styles.backText}>‹</Text>
+            <Ionicons name="chevron-back" color={colors.navy} size={23} />
           </Pressable>
           <Text style={styles.topTitle}>ESTOY AQUÍ CONTIGO</Text>
           <View style={styles.backPlaceholder} />
         </View>
 
-        <View style={styles.hero}>
-          <Text style={styles.title}>¿Qué tan fuerte se siente ahora?</Text>
-          <Text style={styles.subtitle}>
-            {option?.label ?? 'Este momento'}
-          </Text>
-        </View>
+        <EditorialHero
+          variant="care"
+          eyebrow="ESTAMOS AQUÍ CONTIGO"
+          title={<>¿Qué tan fuerte se siente ahora?</>}
+          subtitle={<>{option?.label ?? 'Este momento'}</>}
+        />
 
         <View style={styles.list}>
           {intensities.map((item) => (
@@ -71,14 +73,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  backButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  backPlaceholder: { width: 40, height: 40 },
+  backButton: {
+    width: 44, height: 44, borderRadius: 21,
+    backgroundColor: 'rgba(255,251,243,0.98)',
+    borderColor: colors.line, borderWidth: 1,
+    alignItems: 'center', justifyContent: 'center', elevation: 2,
+  },
+  backPlaceholder: { width: 44, height: 44 },
   backText: { color: colors.navy, fontSize: 38, lineHeight: 40 },
-  topTitle: { color: colors.gold, fontSize: 11, fontWeight: '800', letterSpacing: 1.1 },
+  topTitle: { color: colors.goldDeep, fontSize: 14, fontWeight: '800', letterSpacing: 1.1 },
   hero: { paddingTop: spacing.xl, paddingBottom: spacing.lg, gap: spacing.sm },
   title: {
     color: colors.navyDeep,
-    fontFamily: 'serif',
+    fontFamily: fonts.heading,
     fontSize: typeScale.title,
     lineHeight: 39,
     fontWeight: '700',

@@ -1,6 +1,8 @@
 import type { AccompanimentDecision } from '@/domain/accompaniment-engine';
 import type { Emotion } from '@/domain/types';
 
+import { firstMonthAdditions } from './first-month-additions';
+
 export type AccompanimentCopy = {
   intro: string;
   scripture: string;
@@ -145,6 +147,7 @@ const emotionCopy: Partial<Record<Emotion, AccompanimentCopy>> = {
 };
 
 const dayCopy: Partial<Record<number, AccompanimentCopy>> = {
+  ...firstMonthAdditions,
   1: {
     intro: 'Hoy no tienes que entenderlo todo.',
     scripture: '“El Señor es mi pastor… aunque camine por valle oscuro.”',

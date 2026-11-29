@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -6,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@/components/emaus/primary-button';
 import { getOnboardingDraft } from '@/data/repositories/onboarding-repository';
-import { colors, spacing, typeScale } from '@/design/tokens';
+import { colors, fonts, spacing, typeScale } from '@/design/tokens';
 
 export default function ThanksScreen() {
   const db = useSQLiteContext();
@@ -21,7 +22,7 @@ export default function ThanksScreen() {
       <View style={styles.content}>
         <View style={styles.topRow}>
           <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.backButton}>
-            <Text style={styles.backText}>‹</Text>
+            <Ionicons name="chevron-back" color={colors.navy} size={23} />
           </Pressable>
           <View style={styles.progress}>
             {Array.from({ length: 4 }).map((_, index) => (
@@ -65,8 +66,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  backButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  backPlaceholder: { width: 40, height: 40 },
+  backButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  backPlaceholder: { width: 44, height: 44 },
   backText: { color: colors.navy, fontSize: 38, lineHeight: 40 },
   progress: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   progressDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.line },
@@ -81,11 +82,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: spacing.md,
   },
-  cross: { color: colors.gold, fontSize: 34 },
+  cross: { color: colors.goldDeep, fontSize: 34 },
   title: {
     maxWidth: 340,
     color: colors.navyDeep,
-    fontFamily: 'serif',
+    fontFamily: fonts.heading,
     fontSize: typeScale.title,
     lineHeight: 39,
     textAlign: 'center',
@@ -94,7 +95,7 @@ const styles = StyleSheet.create({
   message: {
     color: colors.navy,
     fontSize: typeScale.heading,
-    fontFamily: 'serif',
+    fontFamily: fonts.heading,
     textAlign: 'center',
     marginTop: spacing.sm,
   },

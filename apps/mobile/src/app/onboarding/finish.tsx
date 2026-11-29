@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -7,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PrimaryButton } from '@/components/emaus/primary-button';
 import { getOnboardingDraft } from '@/data/repositories/onboarding-repository';
 import { completeOnboarding } from '@/data/repositories/onboarding-service';
-import { colors, spacing, typeScale } from '@/design/tokens';
+import { colors, fonts, spacing, typeScale } from '@/design/tokens';
 
 export default function FinishScreen() {
   const db = useSQLiteContext();
@@ -35,7 +36,7 @@ export default function FinishScreen() {
       <View style={styles.content}>
         <View style={styles.topRow}>
           <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.backButton}>
-            <Text style={styles.backText}>‹</Text>
+            <Ionicons name="chevron-back" color={colors.navy} size={23} />
           </Pressable>
           <View style={styles.progress}>
             {Array.from({ length: 6 }).map((_, index) => (
@@ -78,18 +79,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  backButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  backPlaceholder: { width: 40, height: 40 },
+  backButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  backPlaceholder: { width: 44, height: 44 },
   backText: { color: colors.navy, fontSize: 38, lineHeight: 40 },
   progress: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   progressDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.line },
   progressDotActive: { width: 18, backgroundColor: colors.navy },
   body: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md },
-  eyebrow: { color: colors.gold, fontSize: typeScale.caption, fontWeight: '800', letterSpacing: 3 },
+  eyebrow: { color: colors.goldDeep, fontSize: typeScale.caption, fontWeight: '800', letterSpacing: 3 },
   title: {
     maxWidth: 340,
     color: colors.navyDeep,
-    fontFamily: 'serif',
+    fontFamily: fonts.heading,
     fontSize: typeScale.title,
     lineHeight: 39,
     textAlign: 'center',
@@ -121,7 +122,7 @@ const styles = StyleSheet.create({
   },
   messageStrong: {
     color: colors.navyDeep,
-    fontFamily: 'serif',
+    fontFamily: fonts.heading,
     fontSize: typeScale.heading,
     lineHeight: 30,
     textAlign: 'center',

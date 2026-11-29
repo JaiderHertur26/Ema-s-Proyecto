@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
-import { router } from 'expo-router';
-import { useSQLiteContext } from 'expo-sqlite';
-import { StyleSheet, Text, View } from 'react-native';
+import { router, type Href } from 'expo-router';
+import { ImageBackground, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSQLiteContext } from 'expo-sqlite';
 
 import { PrimaryButton } from '@/components/emaus/primary-button';
 import { getActiveJourneySummary } from '@/data/repositories/journey-repository';
 import { getOnboardingDraft } from '@/data/repositories/onboarding-repository';
-import { colors, spacing, typeScale } from '@/design/tokens';
+import { brandAssets } from '@/design/brand-assets';
+import { colors, fonts, radius, shadows, spacing, typeScale } from '@/design/tokens';
 import { getOnboardingResumeRoute } from '@/domain/onboarding';
 
 export default function WelcomeScreen() {
@@ -44,143 +45,177 @@ export default function WelcomeScreen() {
   }, [db]);
 
   if (!ready) {
-    return <View style={styles.screen} />;
+    return <View style={styles.loading} />;
   }
 
   return (
-    <View style={styles.screen}>
-      <View pointerEvents="none" style={styles.lightTop} />
-      <View pointerEvents="none" style={styles.lightBottom} />
+    <ImageBackground
+      source={brandAssets.welcomeBackground}
+      resizeMode="cover"
+      style={styles.background}
+      imageStyle={styles.backgroundImage}>
+      <View pointerEvents="none" style={styles.warmVeil} />
 
       <SafeAreaView style={styles.safeArea}>
-        <View style={styles.hero}>
-          <View style={styles.crossWrap}>
+        <View style={styles.topCopy}>
+          <View style={styles.pill}>
+            <Text style={styles.pillText}>UN CAMINO DE ESPERANZA</Text>
+          </View>
+        </View>
+
+        <View style={styles.spacer} />
+
+        <View style={styles.panel}>
+          <View style={styles.wordmarkRow}>
+            <View style={styles.crossLine} />
             <Text style={styles.cross}>✝</Text>
+            <View style={styles.crossLine} />
           </View>
 
           <Text style={styles.wordmark}>EMAÚS</Text>
-          <View style={styles.path} />
-
           <Text style={styles.tagline}>
-            Un camino de esperanza cuando alguien que amas ha partido.
+            Cuando alguien que amas ha partido, no tienes que recorrer el camino solo.
           </Text>
-        </View>
 
-        <View style={styles.actions}>
-          <PrimaryButton label="Comenzar mi camino" onPress={() => router.push('/onboarding')} />
-          <Text style={styles.note}>Puedes recorrer EMAÚS a tu propio ritmo.</Text>
+          <View style={styles.actions}>
+            <PrimaryButton label="Comenzar mi camino" onPress={() => router.push('/onboarding')} />
+            <Pressable accessibilityRole="button" accessibilityLabel="Ya tengo una cuenta, recuperar mis recuerdos"
+              onPress={() => router.push('/restore' as Href)} style={{ paddingVertical: 13, alignItems: 'center' }}>
+              <Text style={{ fontFamily: fonts.bodySemibold, fontSize: 14, color: colors.navy, textDecorationLine: 'underline' }}>
+                Ya tengo una cuenta · Recuperar mi camino
+              </Text>
+            </Pressable>
+            <Text style={styles.note}>Puedes recorrer EMAÚS a tu propio ritmo.</Text>
 
-          <View style={styles.dots} accessibilityLabel="Inicio del recorrido">
-            <View style={[styles.dot, styles.dotActive]} />
-            <View style={styles.dot} />
-            <View style={styles.dot} />
+            <View style={styles.dots} accessibilityLabel="Inicio del recorrido">
+              <View style={[styles.dot, styles.dotActive]} />
+              <View style={styles.dot} />
+              <View style={styles.dot} />
+            </View>
           </View>
         </View>
       </SafeAreaView>
-    </View>
+    </ImageBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
+  loading: {
     flex: 1,
     backgroundColor: colors.cream,
-    overflow: 'hidden',
+  },
+  background: {
+    flex: 1,
+    backgroundColor: colors.cream,
+  },
+  backgroundImage: {
+    opacity: 0.98,
+  },
+  warmVeil: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(255,248,234,0.06)',
   },
   safeArea: {
     flex: 1,
     paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
     paddingBottom: spacing.lg,
   },
-  lightTop: {
-    position: 'absolute',
-    width: 360,
-    height: 360,
-    borderRadius: 180,
-    backgroundColor: '#FFF7DC',
-    top: -160,
-    right: -110,
-    opacity: 0.9,
-  },
-  lightBottom: {
-    position: 'absolute',
-    width: 320,
-    height: 320,
-    borderRadius: 160,
-    backgroundColor: '#E7EFE4',
-    bottom: -190,
-    left: -150,
-    opacity: 0.7,
-  },
-  hero: {
-    flex: 1,
-    justifyContent: 'center',
+  topCopy: {
     alignItems: 'center',
+  },
+  pill: {
     paddingHorizontal: spacing.md,
+    paddingVertical: 8,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(255,252,246,0.86)',
+    borderWidth: 1,
+    borderColor: 'rgba(230,201,140,0.78)',
   },
-  crossWrap: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: colors.creamElevated,
+  pillText: {
+    color: colors.navy,
+    fontFamily: fonts.bodyBold,
+    fontSize: 13,
+    letterSpacing: 1.25,
+  },
+  spacer: {
+    flex: 1,
+  },
+  panel: {
+    borderRadius: 32,
+    paddingHorizontal: 22,
+    paddingTop: 20,
+    paddingBottom: 20,
+    backgroundColor: 'rgba(255,251,243,0.95)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.82)',
+    ...shadows.soft,
+  },
+  wordmarkRow: {
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: colors.goldSoft,
-    marginBottom: spacing.lg,
+    gap: spacing.sm,
+    marginBottom: 4,
+  },
+  crossLine: {
+    width: 42,
+    height: 1,
+    backgroundColor: colors.goldSoft,
   },
   cross: {
-    color: colors.gold,
-    fontSize: 30,
+    color: colors.goldDeep,
+    fontSize: 24,
+    lineHeight: 28,
   },
   wordmark: {
     color: colors.navyDeep,
-    fontFamily: 'serif',
-    fontSize: typeScale.display,
-    fontWeight: '700',
-    letterSpacing: 3,
-  },
-  path: {
-    width: 74,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: colors.gold,
-    marginTop: spacing.sm,
-    marginBottom: spacing.lg,
-    transform: [{ rotate: '-3deg' }],
+    fontFamily: fonts.display,
+    fontSize: 48,
+    lineHeight: 52,
+    letterSpacing: 4.2,
+    textAlign: 'center',
   },
   tagline: {
+    alignSelf: 'center',
     maxWidth: 320,
+    marginTop: 6,
     color: colors.navyDeep,
-    fontFamily: 'serif',
-    fontSize: typeScale.heading,
-    lineHeight: 30,
+    fontFamily: fonts.heading,
+    fontSize: 20,
+    lineHeight: 25,
+    letterSpacing: -0.1,
     textAlign: 'center',
-    fontWeight: '600',
   },
   actions: {
+    marginTop: spacing.lg,
     gap: spacing.md,
   },
   note: {
     color: colors.inkSoft,
+    fontFamily: fonts.body,
     fontSize: typeScale.bodySmall,
-    lineHeight: 21,
+    lineHeight: 20,
     textAlign: 'center',
   },
   dots: {
     flexDirection: 'row',
     justifyContent: 'center',
+    alignItems: 'center',
     gap: spacing.sm,
-    marginTop: spacing.sm,
   },
   dot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: colors.line,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#D9CBB6',
   },
   dotActive: {
-    width: 18,
+    width: 19,
     backgroundColor: colors.navy,
   },
 });

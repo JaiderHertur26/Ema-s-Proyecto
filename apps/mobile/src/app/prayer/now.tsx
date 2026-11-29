@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -10,9 +11,10 @@ import {
   type ActiveJourneySummary,
 } from '@/data/repositories/journey-repository';
 import { logPrayer } from '@/data/repositories/prayer-repository';
-import { colors, radius, spacing, typeScale } from '@/design/tokens';
+import { EditorialHero } from '@/components/emaus/editorial-hero';
+import { colors, fonts, radius, spacing, typeScale } from '@/design/tokens';
 
-type PrayerMode = 'daily' | 'psalm' | 'simple';
+type PrayerMode = 'daily' | 'psalm' | 'simple' | 'deceased';
 
 const modeCopy: Record<PrayerMode, { title: string; reference?: string; body: string }> = {
   daily: {
@@ -32,11 +34,17 @@ const modeCopy: Record<PrayerMode, { title: string; reference?: string; body: st
     body:
       'Señor, aquí estoy. Tú sabes lo que llevo dentro. Recibe mi oración por {{name}}, quédate conmigo y no me dejes caminar solo. Amén.',
   },
+  deceased: {
+    title: 'Oración por los fieles difuntos',
+    reference: 'Concédeles, Señor, el descanso eterno.',
+    body:
+      'Dales, Señor, el descanso eterno, y brille para ellos la luz perpetua. Descansen en paz. Amén. Señor misericordioso, ponemos en tus manos a {{name}}. Perdona sus faltas, recibe todo el bien que sembró y consuela a quienes lloramos su ausencia. Por Jesucristo, nuestro Señor. Amén.',
+  },
 };
 
 function normalizeMode(mode: string | string[] | undefined): PrayerMode {
   const value = Array.isArray(mode) ? mode[0] : mode;
-  if (value === 'psalm' || value === 'simple') return value;
+  if (value === 'psalm' || value === 'simple' || value === 'deceased') return value;
   return 'daily';
 }
 
@@ -92,16 +100,18 @@ export default function PrayNowScreen() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.topRow}>
           <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.backButton}>
-            <Text style={styles.backText}>‹</Text>
+            <Ionicons name="chevron-back" color={colors.navy} size={23} />
           </Pressable>
           <Text style={styles.topTitle}>ORAR</Text>
           <View style={styles.backPlaceholder} />
         </View>
 
-        <View style={styles.hero}>
-          <Text style={styles.title}>{content.title}</Text>
-          {content.reference && <Text style={styles.reference}>{content.reference}</Text>}
-        </View>
+        <EditorialHero
+          variant="prayer"
+          eyebrow="EN LA PRESENCIA DE DIOS"
+          title={<>{content.title}</>}
+          subtitle={content.reference}
+        />
 
         <View style={styles.silence}>
           <Text style={styles.silenceText}>Quédate unos segundos en silencio.</Text>
@@ -134,14 +144,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  backButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  backPlaceholder: { width: 40, height: 40 },
+  backButton: {
+    width: 44, height: 44, borderRadius: 21,
+    backgroundColor: 'rgba(255,251,243,0.98)',
+    borderColor: colors.line, borderWidth: 1,
+    alignItems: 'center', justifyContent: 'center', elevation: 2,
+  },
+  backPlaceholder: { width: 44, height: 44 },
   backText: { color: colors.navy, fontSize: 38, lineHeight: 40 },
-  topTitle: { color: colors.gold, fontSize: typeScale.caption, fontWeight: '800', letterSpacing: 2 },
+  topTitle: { color: colors.goldDeep, fontSize: typeScale.caption, fontWeight: '800', letterSpacing: 2 },
   hero: { alignItems: 'center', gap: spacing.sm, paddingTop: spacing.lg },
   title: {
     color: colors.navyDeep,
-    fontFamily: 'serif',
+    fontFamily: fonts.heading,
     fontSize: typeScale.title,
     lineHeight: 39,
     textAlign: 'center',
@@ -175,7 +190,7 @@ const styles = StyleSheet.create({
   },
   prayer: {
     color: colors.ink,
-    fontFamily: 'serif',
+    fontFamily: fonts.heading,
     fontSize: typeScale.body,
     lineHeight: 29,
     textAlign: 'center',
@@ -197,11 +212,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: spacing.md,
   },
-  completedCross: { color: colors.gold, fontSize: 34 },
+  completedCross: { color: colors.goldDeep, fontSize: 34 },
   completedTitle: {
     maxWidth: 330,
     color: colors.navyDeep,
-    fontFamily: 'serif',
+    fontFamily: fonts.heading,
     fontSize: typeScale.title,
     lineHeight: 39,
     textAlign: 'center',

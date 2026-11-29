@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useState } from 'react';
 import DateTimePicker, {
   type DateTimePickerEvent,
@@ -24,7 +25,10 @@ import {
   setSpecialDateNotifications,
   type NotificationPreferences,
 } from '@/data/repositories/notification-repository';
-import { colors, radius, spacing, typeScale } from '@/design/tokens';
+import { EditorialHero } from '@/components/emaus/editorial-hero';
+import { colors, fonts, radius, spacing, typeScale } from '@/design/tokens';
+import { useSecurity } from '@/services/security/security-provider';
+import { useSyncStatus } from '@/services/sync/sync-provider';
 import {
   getNotificationPermissionState,
   getScheduledNotificationCount,
@@ -53,6 +57,8 @@ function formatTime(hour: number, minute: number) {
 
 export default function NotificationsSettingsScreen() {
   const db = useSQLiteContext();
+  const security = useSecurity();
+  const sync = useSyncStatus();
   const [preferences, setPreferences] =
     useState<NotificationPreferences>(defaultPreferences);
   const [permissionGranted, setPermissionGranted] = useState(false);
@@ -89,10 +95,11 @@ export default function NotificationsSettingsScreen() {
     setPermissionGranted(result.permission.granted);
     setCanAskAgain(result.permission.canAskAgain);
     setScheduledCount(result.scheduledCount);
+    void sync.syncNow().catch(() => undefined);
   }
 
   async function ensurePermission() {
-    const permission = await requestNotificationPermission();
+    const permission = await security.runWithPermissionDialog(requestNotificationPermission);
 
     setPermissionGranted(permission.granted);
     setCanAskAgain(permission.canAskAgain);
@@ -234,19 +241,21 @@ export default function NotificationsSettingsScreen() {
             accessibilityRole="button"
             onPress={() => router.back()}
             style={styles.backButton}>
-            <Text style={styles.backText}>‹</Text>
+            <Ionicons name="chevron-back" color={colors.navy} size={23} />
           </Pressable>
           <Text style={styles.topTitle}>NOTIFICACIONES</Text>
           <View style={styles.backPlaceholder} />
         </View>
 
-        <View style={styles.hero}>
-          <Text style={styles.title}>Acompañar sin invadir.</Text>
-          <Text style={styles.subtitle}>
-            EMAÚS solo te recordará aquello que tú decidas. No pedirá permiso
-            hasta que actives una opción.
-          </Text>
-        </View>
+        <EditorialHero
+          compact
+          dense
+          variant="settings"
+          eyebrow="RECORDATORIOS CON RESPETO"
+          title={<>Acompañar sin invadir.</>}
+          subtitle={<>EMAÚS solo te recordará aquello que tú decidas. No pedirá permiso
+            hasta que actives una opción.</>}
+        />
 
         <View style={styles.statusCard}>
           <View style={styles.statusRow}>
@@ -427,14 +436,14 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   backButton: {
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
+    width: 44, height: 44, borderRadius: 21,
+    backgroundColor: 'rgba(255,251,243,0.98)',
+    borderColor: colors.line, borderWidth: 1,
+    alignItems: 'center', justifyContent: 'center', elevation: 2,
   },
   backPlaceholder: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
   },
   backText: {
     color: colors.navy,
@@ -442,8 +451,8 @@ const styles = StyleSheet.create({
     lineHeight: 40,
   },
   topTitle: {
-    color: colors.gold,
-    fontSize: 11,
+    color: colors.goldDeep,
+    fontSize: 14,
     fontWeight: '800',
     letterSpacing: 1.3,
   },
@@ -454,7 +463,7 @@ const styles = StyleSheet.create({
   },
   title: {
     color: colors.navyDeep,
-    fontFamily: 'serif',
+    fontFamily: fonts.heading,
     fontSize: typeScale.title,
     lineHeight: 39,
     fontWeight: '700',

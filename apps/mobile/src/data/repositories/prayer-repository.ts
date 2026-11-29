@@ -17,7 +17,8 @@ export async function logPrayer(
   const id = Crypto.randomUUID();
   const now = new Date().toISOString();
 
-  await db.withExclusiveTransactionAsync(async (txn) => {
+  await db.withTransactionAsync(async () => {
+    const txn = db;
     await txn.runAsync(
       `INSERT INTO prayer_logs (
         id, owner_id, loved_one_id, prayer_type, note, offered_at, created_at
