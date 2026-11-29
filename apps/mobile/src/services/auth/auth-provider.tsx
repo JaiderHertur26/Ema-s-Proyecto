@@ -5,6 +5,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { AppState, Platform } from 'react-native';
@@ -20,7 +21,7 @@ import { getSupabaseClient } from './supabase-client';
 
 type AuthContextValue = CloudIdentityResult & {
   isReady: boolean;
-  refreshCloudIdentity: () => Promise<void>;
+  refreshCloudIdentity: () => Promise<CloudIdentityResult>;
 };
 
 const initialState: AuthContextValue = {
@@ -28,7 +29,7 @@ const initialState: AuthContextValue = {
   status: 'local_only',
   remoteUserId: null,
   message: null,
-  refreshCloudIdentity: async () => undefined,
+  refreshCloudIdentity: async () => ({ status: 'local_only', remoteUserId: null, message: null }),
 };
 
 const AuthContext = createContext<AuthContextValue>(initialState);
@@ -42,51 +43,35 @@ export function AuthProvider({ children }: PropsWithChildren) {
   });
   const [isReady, setIsReady] = useState(false);
 
-  const refreshCloudIdentity = useCallback(async () => {
-    try {
-      const result = await ensureCloudIdentity(db);
+  const inFlight = useRef<Promise<CloudIdentityResult> | null>(null);
+
+  const refreshCloudIdentity = useCallback(() => {
+    if (inFlight.current) return inFlight.current;
+    const task = (async (): Promise<CloudIdentityResult> => {
+      let result: CloudIdentityResult;
+      try {
+        result = await ensureCloudIdentity(db);
+      } catch {
+        result = {
+          status: 'local_only',
+          remoteUserId: null,
+          message: 'No pudimos comprobar tu cuenta.',
+        };
+      }
       setIdentity(result);
-    } catch (error) {
-      setIdentity({
-        status: 'local_only',
-        remoteUserId: null,
-        message:
-          error instanceof Error
-            ? error.message
-            : 'No fue posible preparar la identidad en la nube.',
-      });
-    } finally {
       setIsReady(true);
-    }
+      return result;
+    })();
+    inFlight.current = task;
+    void task.finally(() => {
+      if (inFlight.current === task) inFlight.current = null;
+    });
+    return task;
   }, [db]);
 
   useEffect(() => {
-    let active = true;
-
-    ensureCloudIdentity(db)
-      .then((result) => {
-        if (active) setIdentity(result);
-      })
-      .catch((error) => {
-        if (!active) return;
-
-        setIdentity({
-          status: 'local_only',
-          remoteUserId: null,
-          message:
-            error instanceof Error
-              ? error.message
-              : 'No fue posible preparar la identidad en la nube.',
-        });
-      })
-      .finally(() => {
-        if (active) setIsReady(true);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [db]);
+    void refreshCloudIdentity();
+  }, [refreshCloudIdentity]);
 
   useEffect(() => {
     const client = getSupabaseClient();
@@ -139,6 +124,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') {
         client.auth.startAutoRefresh();
+        void refreshCloudIdentity();
       } else {
         client.auth.stopAutoRefresh();
       }
@@ -148,7 +134,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       subscription.remove();
       client.auth.stopAutoRefresh();
     };
-  }, []);
+  }, [refreshCloudIdentity]);
 
   const value = useMemo<AuthContextValue>(
     () => ({

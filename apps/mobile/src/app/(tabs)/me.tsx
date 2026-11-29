@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react';
+import { useState, type ComponentProps } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { router, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -48,21 +48,37 @@ export default function MeScreen() {
   const insets = useSafeAreaInsets();
   const { status, isReady, refreshCloudIdentity } = useAuthIdentity();
   const sync = useSyncStatus();
+  const [checking, setChecking] = useState(false);
+
+  async function checkBackup() {
+    if (checking || sync.isSyncing) return;
+    setChecking(true);
+    try {
+      const identity = await refreshCloudIdentity();
+      if (identity.status === 'anonymous' || identity.status === 'permanent') {
+        await sync.syncNow();
+      }
+    } catch {
+      // Keep local data and the unconfirmed backup state.
+    } finally {
+      setChecking(false);
+    }
+  }
 
   const linked = status === 'anonymous' || status === 'permanent';
-  const confirmed = isReady && linked && sync.isEnabled && !!sync.state.lastSuccessAt &&
+  const confirmed = !checking && !sync.isSyncing && isReady && linked && sync.isEnabled && !!sync.state.lastSuccessAt &&
     !sync.state.lastError && sync.state.pendingCount === 0 && sync.unresolvedConflicts === 0;
   const needsReview = sync.unresolvedConflicts > 0;
   const title = needsReview ? 'Recuerdos por revisar'
-    : sync.isSyncing ? 'Guardando tus recuerdos'
+    : (checking || sync.isSyncing) ? 'Guardando tus recuerdos'
     : confirmed ? 'Tus registros est\u00e1n al d\u00eda'
     : !isReady ? 'Comprobando tu respaldo'
     : 'Tus recuerdos est\u00e1n en este dispositivo';
   const detail = needsReview
     ? 'Conservamos ambas versiones. Puedes elegir con calma.'
     : confirmed
-      ? 'Tus registros est\u00e1n sincronizados. El diario privado permanece en el tel\u00e9fono.'
-      : sync.isSyncing
+      ? 'Tus registros est\u00e1n sincronizados. El diario privado permanece en el tel\u00e9fono. La recuperaci\u00f3n de fotos y audios se comprueba por separado.'
+      : (checking || sync.isSyncing)
         ? 'Puedes seguir usando EMA\u00daS mientras tanto.'
         : 'Todav\u00eda no hemos confirmado una copia completa en la nube.';
   return (
@@ -120,8 +136,8 @@ export default function MeScreen() {
                 <Text style={styles.syncButtonText}>Revisar recuerdos</Text>
               </Pressable>
             )}
-            {!confirmed && !needsReview && !sync.isSyncing && isReady && sync.isEnabled && (
-              <Pressable accessibilityRole="button" onPress={() => linked ? void sync.syncNow().catch(() => undefined) : void refreshCloudIdentity()} style={styles.syncButton}>
+            {!confirmed && !needsReview && !checking && !sync.isSyncing && isReady && sync.isEnabled && (
+              <Pressable accessibilityRole="button" onPress={() => void checkBackup()} style={styles.syncButton}>
                 <Text style={styles.syncButtonText}>Comprobar respaldo</Text>
               </Pressable>
             )}

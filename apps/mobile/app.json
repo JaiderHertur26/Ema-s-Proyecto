@@ -13,7 +13,7 @@
     },
     "android": {
       "package": "com.caminoemaus.emaus",
-      "versionCode": 33,
+      "versionCode": 34,
       "allowBackup": false,
       "blockedPermissions": [
         "android.permission.CAMERA",

@@ -34,7 +34,7 @@ export type RecoveryReport = {
 /** Todas las entidades locales, también eliminadas; un borrador no se desecha. */
 export async function countLocalContent(db: SQLiteDatabase) {
   const tables = [
-    ...supportedSyncTables, 'onboarding_draft', 'journey_stage_visits', 'sync_conflicts'
+    ...supportedSyncTables, 'onboarding_draft', 'journey_stage_visits', 'sync_conflicts', 'journal_entries_local'
   ] as const;
   let content = 0;
   for (const table of tables) {
